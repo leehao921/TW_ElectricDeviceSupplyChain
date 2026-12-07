@@ -310,7 +310,7 @@ REPORT_TOPICS = {
     "disposition-track", "ddr-price", "brent-watch", "etf-00891", "etf-smart-money",
     "memory-cycle", "txf-levels", "signal-scan", "signal-ledger", "foreign-structure",
     "warrant-flow", "margin-vix", "geo-composite", "news-pulse", "sector-treemap",
-    "sf-pairs", "dashboard", "gex-physics",
+    "sf-pairs", "dashboard", "gex-physics", "priced-in",
 }
 REPORT_PREFIXES = ("daily-review", "daily_review", "account-", "weekly-", "weekly_")
 

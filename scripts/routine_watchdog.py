@@ -81,6 +81,7 @@ _REGISTRY = [
     ("txf-levels", "txf-level-map", time(8, 40), time(13, 30)),
     ("signal-scan", "signal-scan", time(17, 50), time(23, 59)),
     ("position-watch", "position-watch", time(15, 10), time(23, 59)),
+    ("priced-in", "priced-in", time(15, 40), time(23, 59)),
     ("news-pulse", "news-pulse", time(20, 35), time(23, 59)),
     ("db-backup", "db-backup", time(21, 30), time(23, 59)),
 ]

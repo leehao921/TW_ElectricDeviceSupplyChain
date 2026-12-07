@@ -7,6 +7,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import market_regime as mr  # noqa: E402
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _no_live_priced_in(tmp_path, monkeypatch):
+    """單元測試不可讀到真實 data/priced_in_state.json。"""
+    monkeypatch.setattr(mr, "PRICED_IN_PATH", tmp_path / "absent_priced_in.json")
 
 
 def _rows(vals_taiex):
@@ -88,3 +95,35 @@ class TestGetRegimeCache:
     def test_fetch_failure_returns_none(self, tmp_path, monkeypatch):
         monkeypatch.setattr(mr, "fetch_months", lambda: (_ for _ in ()).throw(RuntimeError("net down")))
         assert mr.get_regime(cache_path=tmp_path / "none.json") is None
+
+
+class TestValuationBanner:
+    def test_red_index_adds_line_even_when_normal(self):
+        reg = {"regime": "normal", "taiex": 49712, "line": 39385, "turnover_5d": 1.5e12,
+               "priced_in": {"light": "🔴", "years_ahead": 1.64, "as_of": "2026-10-05"}}
+        b = mr.banner(reg)
+        assert b is not None and "已反映" in b and "1.6" in b
+
+    def test_yellow_index_no_line(self):
+        reg = {"regime": "normal", "priced_in": {"light": "🟡", "years_ahead": 0.9}}
+        assert mr.banner(reg) is None
+
+    def test_red_combines_with_low_volume(self):
+        reg = {"regime": "low_volume", "taiex": 45000, "line": 39385, "turnover_5d": 0.8e12,
+               "priced_in": {"light": "🔴", "years_ahead": 1.2, "as_of": "x"}}
+        b = mr.banner(reg)
+        assert "量縮" in b and "已反映" in b
+
+
+class TestPricedInAttach:
+    def test_fresh_state_attached(self, tmp_path, monkeypatch):
+        st = tmp_path / "pi.json"
+        st.write_text(json.dumps({"as_of": "2026-12-07", "computed": mr.today_str(),
+                                  "rows": [{"key": "index", "light": "🔴", "years_ahead": 1.2}]}),
+                      encoding="utf-8")
+        monkeypatch.setattr(mr, "PRICED_IN_PATH", st)
+        cache = tmp_path / "regime.json"
+        cache.write_text(json.dumps({"as_of": mr.today_str(), "regime": "normal"}), encoding="utf-8")
+        out = mr.get_regime(cache_path=cache)
+        assert out["priced_in"]["light"] == "🔴" and out["priced_in"]["as_of"] == "2026-12-07"
+        assert "已反映" in mr.banner(out)

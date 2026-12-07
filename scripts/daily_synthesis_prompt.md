@@ -17,6 +17,8 @@ ls -t docs/analysis/memory_cycle_*.md | head -1       # 最新記憶體週期燈
 ls -t analysis/etf_smart_money_*.md | head -1         # 最新 ETF smart money（讀前 40 行）
 ls -t analysis/routine_synthesis_*.md | head -1       # 昨日綜合報告（讀「明日觀察」段，做 day-over-day 對照）
 ls -t analysis/news_pulse_*.md | head -1              # 最新題材脈衝（news_pulse 20:35 產，通常是昨日的；標 as_of）
+cat data/priced_in_state.json                         # 已反映年數燈 (15:40)：指數/權值股 years_ahead；🔴=估值 regime 偏高，須與 euphoria_top 乖離燈交叉
+cat data/priced_in_state.json                         # 已反映年數燈 (15:40)：指數/權值股 years_ahead；🔴=估值 regime 偏高，綜合判讀須與 euphoria_top 乖離燈交叉
 ```
 
 **假日 guard：** 若今日 inbox 幾乎沒有 routine fire（非交易日），只 XADD 一行「今日非交易日，無綜合分析」到 inbox，不寫報告，結束。
@@ -30,6 +32,7 @@ ls -t analysis/news_pulse_*.md | head -1              # 最新題材脈衝（new
 4. **記憶體週期**：燈號 stage 與價格動能（S2/S3、ma-touch 是否觸線）有無張力？
 5. **事件日曆**：明後天有什麼（處置到期、期權結算、法說）？權值股（尤其台積電）MA 攻防位置？
 5b. **題材脈衝與族群同步**（news_pulse 報告）：哪個題材新聞量突出？tier1（公司自發）佔比高的題材是誰？族群價格/外資 breadth 是否同步確認（新聞熱但族群沒動 = 敘事先行；族群動但新聞冷 = 籌碼先行）？與 BB/buy-list 名單有無交集？
+5c. **估值 regime**（priced_in_state）：加權與權值股價格已反映到 EPS 路徑第幾年？🔴 (≥1 年) 時明寫「估值 regime 偏高 → 槓桿層收割、停止加多」；🔴 且 euphoria_top active 同時成立 = 高點收割訊號。
 6. **一句話總結**：今天 routines 的一致訊息是什麼？與昨日報告的「明日觀察」對照，哪些兌現、哪些落空？
 
 規則：

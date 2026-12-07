@@ -25,6 +25,7 @@ from pathlib import Path
 TZ_TPE = dt.timezone(dt.timedelta(hours=8))
 REPO = Path(__file__).resolve().parents[1]
 CACHE_PATH = REPO / "data" / "market_regime.json"
+PRICED_IN_PATH = REPO / "data" / "priced_in_state.json"   # priced_in_watch.py (2026-12-07)
 FMTQIK_URL = "https://www.twse.com.tw/exchangeReport/FMTQIK"
 DEFAULT_LINE = 39385          # 2026-07-29 TWII 低點 (去槓桿完成線)
 MIN_TURNOVER = 1.0e12         # 1 兆
@@ -69,8 +70,24 @@ def classify_regime(rows: list, line: float = DEFAULT_LINE,
             "line": line, "as_of_data": rows[-1]["date"]}
 
 
+def valuation_line(regime: dict):
+    """指數「已反映年數」🔴 → 估值警示行 (用戶 2026-12-07: 作為 regime 依據)。"""
+    p = (regime or {}).get("priced_in") or {}
+    if p.get("light") != "🔴":
+        return None
+    return ("🔴 估值: 加權已反映次年 EPS 全年以上 (%.1f 年, %s) — 收割槓桿層、停止加多"
+            % (float(p.get("years_ahead") or 0), p.get("as_of", "")))
+
+
 def banner(regime: dict):
-    """regime → 警示行 (normal/None → None)。"""
+    """regime → 警示行 (normal 且估值未紅/None → None)。"""
+    val = valuation_line(regime)
+    base = _volume_banner(regime)
+    lines = [x for x in (base, val) if x]
+    return "\n".join(lines) if lines else None
+
+
+def _volume_banner(regime: dict):
     if not regime or regime.get("regime") in (None, "normal"):
         return None
     t = (regime.get("turnover_5d") or 0) / 1e12
@@ -109,7 +126,7 @@ def get_regime(cache_path: Path = CACHE_PATH):
         cached = json.loads(cache_path.read_text(encoding="utf-8"))
         line = cached.get("line", DEFAULT_LINE)
         if cached.get("as_of") == today_str():
-            return cached
+            return _with_priced_in(cached)
     except (OSError, ValueError):
         pass
     try:
@@ -120,10 +137,23 @@ def get_regime(cache_path: Path = CACHE_PATH):
         out["as_of"] = today_str()
         cache_path.parent.mkdir(exist_ok=True)
         cache_path.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
-        return out
+        return _with_priced_in(out)
     except Exception as e:                           # noqa: BLE001 — gate 失敗不可擋 alert
         print("[warn] market_regime fetch failed: %s" % e, file=sys.stderr)
         return None
+
+
+def _with_priced_in(out: dict) -> dict:
+    """附上 priced_in_watch 的指數列 (檔案 7 天內才用; 失敗安全)。"""
+    try:
+        st = json.loads(PRICED_IN_PATH.read_text(encoding="utf-8"))
+        age = (dt.date.fromisoformat(today_str()) - dt.date.fromisoformat(st["computed"])).days
+        idx = next((r for r in st["rows"] if r.get("key") == "index"), None)
+        if idx and age <= 7:
+            out = dict(out, priced_in=dict(idx, as_of=st.get("as_of")))
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return out
 
 
 def main():
