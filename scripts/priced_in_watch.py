@@ -108,6 +108,7 @@ def evaluate(name: str, price: float, fpe, eps: dict, base_year: int, **extra) -
     implied = round(price / fpe, 1) if fpe else None
     y = years_ahead(implied, eps, base_year) if implied else None
     nxt = (eps or {}).get(base_year + 1) or (eps or {}).get(str(base_year + 1))
+    extra.setdefault("ladder", price_ladder(fpe, eps, base_year))
     return dict(name=name, price=price, fair_pe=fpe, implied_eps=implied,
                 fwd_pe=round(price / float(nxt), 2) if nxt else None,
                 years_ahead=y, light=light(y), **extra)
@@ -127,15 +128,44 @@ def format_message(rows: list, as_of: str, stale: bool, diffs=None) -> str:
             pct += " ⚠️低信心預估"
         if (r.get("est_age") or 0) > EST_STALE_DAYS:
             pct += " ⚠️預估 %d 天前" % r["est_age"]
-        lines.append("%s %s: 價 %s ÷ %s 倍 = 需 EPS %s → %s | 次年 PE %s%s" % (
+        lad = r.get("ladder")
+        lad_t = " | 價值/中/滿 %s" % "/".join("{:,}".format(x) for x in lad) if lad else ""
+        lines.append("%s %s: 價 %s ÷ %s 倍 = 需 EPS %s → %s | 次年 PE %s%s%s | 技術 %s" % (
             r["light"], r["name"], "{:,.0f}".format(r["price"]), r["fair_pe"],
-            r["implied_eps"], y, r["fwd_pe"], pct))
+            r["implied_eps"], y, r["fwd_pe"], lad_t, pct, tech_text(r.get("tech"))))
     lines.append("🟢 <0.5 / 🟡 0.5–1 已反映次年大半 / 🔴 ≥1 已反映次年全年以上 → 收割槓桿層 (配合 euphoria_top)")
+    lines.append("回測 (analysis/value_tech_backtest_20261209.md): 個股/ETF 用估值擇時賣出或延後投入皆輸買進持有"
+                 " → 燈號用於槓桿層收割、回撤控管與新資金選標的, 核心持股不因紅燈賣")
     if diffs:
         lines.append("🔄 EPS 共識更新 (FactSet): " + "; ".join(diffs))
     if stale:
         lines.append("⚠️ 指數 EPS 輸入過期 (>%d 天) — 請更新 data/priced_in_inputs.json" % STALE_DAYS)
     return "\n".join(lines)
+
+
+def price_ladder(fpe, eps: dict, base_year: int):
+    """(價值線, 中線, 滿價線) = fair_pe × (當年 EPS, 兩年幾何平均, 次年 EPS)；缺年 → None。"""
+    e = {int(k): float(v) for k, v in (eps or {}).items() if v}
+    if not fpe or base_year not in e or base_year + 1 not in e:
+        return None
+    a, b = e[base_year], e[base_year + 1]
+    return tuple(int(round(fpe * x)) for x in (a, math.sqrt(a * b), b))
+
+
+def tech_status(closes: list):
+    """收盤序列 (舊→新, ≥40) → 站上 MA20 / MA20 上彎 (vs 5 日前) / 近 20 日低點高於前 20 日。"""
+    if len(closes) < 40:
+        return None
+    ma = lambda k: sum(closes[len(closes) - k - 20:len(closes) - k]) / 20   # noqa: E731
+    return {"above_ma20": closes[-1] > ma(0), "ma20_up": ma(0) > ma(5),
+            "higher_low": min(closes[-20:]) > min(closes[-40:-20])}
+
+
+def tech_text(st) -> str:
+    if not st:
+        return "—"
+    t = ("站上MA20" if st["above_ma20"] else "MA20下") + ("↑" if st["ma20_up"] else "↓")
+    return t + (" 低點墊高" if st["higher_low"] else "")
 
 
 MIN_ANALYSTS = 5
@@ -254,22 +284,39 @@ def pe_history(code: str, today: dt.date) -> list:
     return sorted((d, pe, pb) for d, (pe, pb) in rows.items())
 
 
-def latest_close(code: str):
+def _db():
     sys.path.insert(0, str(REPO / "scripts"))
     import psycopg2
     from position_watch import DB
-    with psycopg2.connect(**DB) as c, c.cursor() as cur:
+    return psycopg2.connect(**DB)
+
+
+def close_history(code: str, n: int = 60):
+    """stock_quote_daily → (最新日, 最新收盤, 收盤序列 舊→新)。"""
+    with _db() as c, c.cursor() as cur:
         cur.execute("select date, close from stock_quote_daily where code=%s "
-                    "order by date desc limit 1", (code,))
-        r = cur.fetchone()
-    return (r[0].isoformat(), float(r[1])) if r else (None, None)
+                    "order by date desc limit %s", (code, n))
+        rows = cur.fetchall()[::-1]
+    if not rows:
+        return None, None, []
+    return rows[-1][0].isoformat(), float(rows[-1][1]), [float(r[1]) for r in rows]
 
 
-def index_close():
+def index_history(n: int = 60):
+    """當日收盤: TWSE FMTQIK; 歷史: asia_index_daily TWII (20:45 才進當日, 故補上 FMTQIK)。"""
     sys.path.insert(0, str(REPO / "scripts"))
     from market_regime import fetch_months
     rows = sorted(fetch_months(), key=lambda r: r["date"])
-    return rows[-1]["date"], float(rows[-1]["taiex"])
+    d, px = rows[-1]["date"], float(rows[-1]["taiex"])
+    try:
+        with _db() as c, c.cursor() as cur:
+            cur.execute("select (ts at time zone 'Asia/Taipei')::date, close from asia_index_daily "
+                        "where symbol='TWII' order by ts desc limit %s", (n,))
+            hist = [(r[0].isoformat(), float(r[1])) for r in cur.fetchall()[::-1]]
+    except Exception:                                # noqa: BLE001
+        hist = []
+    closes = [c for dd, c in hist if dd < d] + [px]
+    return d, px, closes
 
 
 def build(inputs: dict, today: dt.date) -> tuple[list, str]:
@@ -277,14 +324,14 @@ def build(inputs: dict, today: dt.date) -> tuple[list, str]:
     rows, as_of = [], None
     idx = inputs.get("index") or {}
     if idx:
-        d, px = index_close()
+        d, px, closes = index_history()
         as_of = d
         rows.append(evaluate("加權指數", px, idx.get("fair_pe", 16.0), idx.get("eps", {}), base,
-                             key="index"))
+                             key="index", tech=tech_status(closes)))
     for code, spec in (inputs.get("stocks") or {}).items():
         hist = pe_history(code, today)
         pes = [pe for _, pe, _ in hist]
-        d, px = latest_close(code)
+        d, px, closes = close_history(code)
         if px is None:
             continue
         as_of = as_of or d
@@ -294,7 +341,7 @@ def build(inputs: dict, today: dt.date) -> tuple[list, str]:
         pctl = round(100 * sum(p < trail for p in valid) / len(valid)) if trail and valid else None
         rows.append(evaluate("%s %s" % (code, spec.get("name", "")), px, fpe, spec.get("eps", {}),
                              base, key=code, trail_pe=trail, pe_pctl=pctl, n_hist=len(valid),
-                             confidence=spec.get("confidence"),
+                             confidence=spec.get("confidence"), tech=tech_status(closes),
                              est_age=(today - dt.date.fromisoformat(spec["consensus_date"])).days
                              if spec.get("consensus_date") else None))
     return rows, as_of or today.isoformat()

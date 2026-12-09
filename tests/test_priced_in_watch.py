@@ -142,3 +142,36 @@ class TestFactsetConsensus:
         r = pw.evaluate("加權", 41463, 16.0, IDX_EPS, base_year=2026)
         msg = pw.format_message([r], as_of="x", stale=False, diffs=["創意 2027: 101.19→167.0"])
         assert "EPS 共識更新" in msg and "101.19→167.0" in msg
+
+
+class TestLadderAndTech:
+    def test_price_ladder_tsmc(self):
+        lad = pw.price_ladder(17.3, {"2026": 109.21, "2027": 145.69}, base_year=2026)
+        assert lad == (1889, 2182, 2520)
+
+    def test_ladder_missing_year(self):
+        assert pw.price_ladder(17.3, {"2027": 145.69}, base_year=2026) is None
+
+    def test_tech_status_uptrend_higher_low(self):
+        closes = [100 - i for i in range(20)] + [81 + i for i in range(25)]   # 低點 81 後墊高
+        st = pw.tech_status(closes)
+        assert st["above_ma20"] and st["ma20_up"] and st["higher_low"]
+
+    def test_tech_status_downtrend(self):
+        st = pw.tech_status([200 - i for i in range(45)])
+        assert not st["above_ma20"] and not st["ma20_up"] and not st["higher_low"]
+
+    def test_tech_status_short_history(self):
+        assert pw.tech_status([1.0] * 10) is None
+
+    def test_tech_text(self):
+        assert pw.tech_text({"above_ma20": True, "ma20_up": True, "higher_low": False}) == "站上MA20↑"
+        assert pw.tech_text({"above_ma20": False, "ma20_up": False, "higher_low": True}) == "MA20下↓ 低點墊高"
+        assert pw.tech_text(None) == "—"
+
+    def test_message_shows_ladder_and_tech(self):
+        r = pw.evaluate("2330 台積電", 2130, 17.3, {"2026": 109.21, "2027": 145.69}, base_year=2026,
+                        tech={"above_ma20": True, "ma20_up": False, "higher_low": True})
+        msg = pw.format_message([r], as_of="x", stale=False)
+        assert "1,889/2,182/2,520" in msg and "站上MA20↓ 低點墊高" in msg
+        assert "回測" in msg                       # 誠實標註回測結論
