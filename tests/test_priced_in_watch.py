@@ -29,6 +29,15 @@ class TestYearsAhead:
     def test_needs_base_year(self):
         assert pw.years_ahead(150.0, {2027: 151.0}, base_year=2026) is None
 
+    def test_below_current_year_on_falling_path_is_green_floor(self):
+        # 聯電 12/08: 需 EPS 5.4 < 2026E 7.15, 路徑下滑 → 仍是「低於今年」= -1.0
+        y = pw.years_ahead(5.4, {2026: 7.15, 2027: 7.05}, base_year=2026)
+        assert y == -1.0 and pw.light(y) == "🟢"
+
+    def test_backward_extrapolation_floored(self):
+        # 聯電 FactSet 7.42→7.47 (+0.7%/年): 需 EPS 5.4 往回外推 -47 年 → 地板 -1.0
+        assert pw.years_ahead(5.4, {2026: 7.42, 2027: 7.47}, base_year=2026) == -1.0
+
     def test_flat_or_falling_eps_path(self):
         # 無成長: 高於當年即視為無限遠 → 上限 9.9
         assert pw.years_ahead(120.0, {2026: 100.0, 2027: 100.0}, base_year=2026) == 9.9
@@ -83,3 +92,53 @@ class TestEvaluate:
         msg = pw.format_message(rows, as_of="2026-10-05", stale=True)
         assert "加權" in msg and "🔴" in msg and "2330" in msg
         assert "EPS 輸入過期" in msg
+
+    def test_low_confidence_flag_shown(self):
+        r = pw.evaluate("3443 創意", 6390, 38.7, {2026: 47.64, 2027: 101.19}, base_year=2026,
+                        confidence="low")
+        assert "低信心" in pw.format_message([r], as_of="x", stale=False)
+
+
+FIX = Path(__file__).resolve().parent / "fixtures" / "cnyes_factset_3443.html"
+
+
+class TestFactsetConsensus:
+    def test_parse_median_row_and_analysts(self):
+        out = pw.parse_factset(FIX.read_text(encoding="utf-8"))
+        assert out["eps"] == {"2026": 62.41, "2027": 167.0, "2028": 281.97}
+        assert out["n_analysts"] == 16
+
+    def test_parse_garbage_returns_none(self):
+        assert pw.parse_factset("<html>no table</html>") is None
+
+    def test_merge_updates_and_reports_diff(self):
+        inputs = {"stocks": {"3443": {"name": "創意", "eps": {"2026": 47.64, "2027": 101.19},
+                                      "confidence": "low"}}}
+        got = {"eps": {"2026": 62.41, "2027": 167.0, "2028": 281.97}, "n_analysts": 16}
+        diffs = pw.merge_consensus(inputs, "3443", got, "2026-12-08", "https://x/6683859")
+        s = inputs["stocks"]["3443"]
+        assert s["eps"]["2027"] == 167.0 and s["consensus_date"] == "2026-12-08"
+        assert "FactSet" in s["source"] and "16" in s["source"]
+        assert s.get("confidence") is None            # n>=5 → 不再低信心
+        assert any("2027" in d and "101.19" in d and "167" in d for d in diffs)
+
+    def test_merge_respects_manual_lock(self):
+        inputs = {"stocks": {"2330": {"eps": {"2026": 110.83, "2027": 151.11}, "manual": True}}}
+        diffs = pw.merge_consensus(inputs, "2330", {"eps": {"2026": 93.0, "2027": 116.6},
+                                                    "n_analysts": 40}, "2026-10-16", "u")
+        assert diffs == [] and inputs["stocks"]["2330"]["eps"]["2027"] == 151.11
+
+    def test_few_analysts_is_low_confidence(self):
+        inputs = {"stocks": {"9999": {"eps": {}}}}
+        pw.merge_consensus(inputs, "9999", {"eps": {"2026": 1.0, "2027": 2.0}, "n_analysts": 3},
+                           "2026-12-01", "u")
+        assert inputs["stocks"]["9999"]["confidence"] == "low"
+
+    def test_old_estimate_flagged(self):
+        r = pw.evaluate("2317 鴻海", 217, 10.9, {2026: 19.0, 2027: 22.5}, base_year=2026, est_age=111)
+        assert "111 天前" in pw.format_message([r], as_of="x", stale=False)
+
+    def test_diffs_listed_in_message(self):
+        r = pw.evaluate("加權", 41463, 16.0, IDX_EPS, base_year=2026)
+        msg = pw.format_message([r], as_of="x", stale=False, diffs=["創意 2027: 101.19→167.0"])
+        assert "EPS 共識更新" in msg and "101.19→167.0" in msg

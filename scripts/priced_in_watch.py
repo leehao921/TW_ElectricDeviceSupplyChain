@@ -57,9 +57,9 @@ def years_ahead(implied: float, eps: dict, base_year: int):
             return round(x0 + (x1 - x0) * math.log(implied / e0) / math.log(e1 / e0), 2)
     (x0, e0), (x1, e1) = (pts[0], pts[1]) if implied <= pts[0][1] else (pts[-2], pts[-1])
     if e1 <= e0:
-        return YEARS_CAP if implied > e0 else None
+        return YEARS_CAP if implied > e0 else -1.0   # 下滑路徑: 低於當年 = 地板
     x = x0 + (x1 - x0) * math.log(implied / e0) / math.log(e1 / e0)
-    return round(min(x, YEARS_CAP), 2)
+    return round(max(min(x, YEARS_CAP), -1.0), 2)
 
 
 def light(y) -> str:
@@ -113,25 +113,113 @@ def evaluate(name: str, price: float, fpe, eps: dict, base_year: int, **extra) -
                 years_ahead=y, light=light(y), **extra)
 
 
-def format_message(rows: list, as_of: str, stale: bool) -> str:
+EST_STALE_DAYS = 60
+
+
+def format_message(rows: list, as_of: str, stale: bool, diffs=None) -> str:
     lines = ["📐 已反映年數燈 %s (價格÷歷史中位本益比 → 落在 EPS 預估路徑第幾年)" % as_of]
     for r in rows:
         y = "—" if r["years_ahead"] is None else "%+.2f 年" % r["years_ahead"]
         pct = ""
         if r.get("pe_pctl") is not None:
             pct = " | 近四季 PE %.1f (第 %d 百分位, n=%d)" % (r["trail_pe"], r["pe_pctl"], r["n_hist"])
+        if r.get("confidence") == "low":
+            pct += " ⚠️低信心預估"
+        if (r.get("est_age") or 0) > EST_STALE_DAYS:
+            pct += " ⚠️預估 %d 天前" % r["est_age"]
         lines.append("%s %s: 價 %s ÷ %s 倍 = 需 EPS %s → %s | 次年 PE %s%s" % (
             r["light"], r["name"], "{:,.0f}".format(r["price"]), r["fair_pe"],
             r["implied_eps"], y, r["fwd_pe"], pct))
     lines.append("🟢 <0.5 / 🟡 0.5–1 已反映次年大半 / 🔴 ≥1 已反映次年全年以上 → 收割槓桿層 (配合 euphoria_top)")
+    if diffs:
+        lines.append("🔄 EPS 共識更新 (FactSet): " + "; ".join(diffs))
     if stale:
-        lines.append("⚠️ EPS 輸入過期 (>%d 天) — 請更新 data/priced_in_inputs.json" % STALE_DAYS)
+        lines.append("⚠️ 指數 EPS 輸入過期 (>%d 天) — 請更新 data/priced_in_inputs.json" % STALE_DAYS)
     return "\n".join(lines)
+
+
+MIN_ANALYSTS = 5
+
+
+def parse_factset(html: str):
+    """鉅亨「Factset 最新調查」文章 → {"eps": {年: 中位數}, "n_analysts": n}；失敗 None。"""
+    import re
+    i = html.find("<table")
+    if i < 0:
+        return None
+    rows = re.findall(r"<tr.*?</tr>", html[i:html.find("</table>", i)], re.S)
+    cells = [[re.sub(r"<[^>]+>", "", c).strip()
+              for c in re.findall(r"<t[dh][^>]*>.*?</t[dh]>", r, re.S)] for r in rows]
+    if not cells or "預估值" not in cells[0][0]:
+        return None
+    years = [re.match(r"(\d{4})", h).group(1) for h in cells[0][1:]]
+    med = next((r for r in cells[1:] if r and r[0] == "中位數"), None)
+    if not med:
+        return None
+    eps = {}
+    for y, v in zip(years, med[1:]):
+        num = _num(re.sub(r"\(.*\)", "", v))
+        if num:
+            eps[y] = num
+    m = re.search(r"共(\d+)位分析師", html)
+    return {"eps": eps, "n_analysts": int(m.group(1)) if m else None} if eps else None
+
+
+def merge_consensus(inputs: dict, code: str, got: dict, date: str, url: str) -> list:
+    """FactSet 中位數寫入 inputs (manual=True 的不動)；回傳變動描述。"""
+    spec = inputs.setdefault("stocks", {}).setdefault(code, {})
+    if spec.get("manual"):
+        return []
+    old = dict(spec.get("eps") or {})
+    diffs = ["%s %s: %s→%s" % (spec.get("name", code), y, old.get(y), v)
+             for y, v in got["eps"].items() if old.get(y) != v and y in old]
+    spec["eps"] = dict(got["eps"])
+    n = got.get("n_analysts")
+    spec["source"] = "FactSet 中位 (%s 位分析師) via 鉅亨 %s %s" % (n, date, url)
+    spec["consensus_date"] = date
+    if n is not None and n < MIN_ANALYSTS:
+        spec["confidence"] = "low"
+    else:
+        spec.pop("confidence", None)
+    return diffs
 
 
 # ------------------------------------------------------------------ #
 # I/O
 # ------------------------------------------------------------------ #
+def update_consensus(inputs: dict) -> list:
+    """news_items 每檔最新 FactSet 文章 (tmf-news-collector 20:05 已收) → 抓頁面解析。"""
+    import requests
+    sys.path.insert(0, str(REPO / "scripts"))
+    import psycopg2
+    from position_watch import DB
+    diffs = []
+    with psycopg2.connect(**DB) as c, c.cursor() as cur:
+        for code, spec in (inputs.get("stocks") or {}).items():
+            # 只有「EPS 預估」類文章附逐年表 (「目標價」類沒有)
+            cur.execute("select announce_date, url from news_items where title ilike %s "
+                        "and title ilike %s and title like %s "
+                        "order by announce_date desc limit 1",
+                        ("%factset%", "%EPS%", "%%(%s-TW)%%" % code))
+            r = cur.fetchone()
+            if not r or spec.get("manual") or spec.get("consensus_date") == r[0].isoformat():
+                continue
+            html = None
+            for _ in range(3):
+                try:
+                    html = requests.get(r[1], timeout=30,
+                                        headers={"User-Agent": "Mozilla/5.0"}).text
+                    break
+                except Exception as e:               # noqa: BLE001
+                    print("[warn] factset fetch %s: %s" % (code, e), file=sys.stderr)
+                    _time.sleep(5)
+            if html is None:
+                continue
+            got = parse_factset(html)
+            if got:
+                diffs += merge_consensus(inputs, code, got, r[0].isoformat(), r[1])
+            _time.sleep(1.0)
+    return diffs
 def _fetch_month(code: str, yyyymm01: str) -> list:
     import requests
     for _ in range(3):
@@ -205,7 +293,10 @@ def build(inputs: dict, today: dt.date) -> tuple[list, str]:
         valid = [p for p in pes if p]
         pctl = round(100 * sum(p < trail for p in valid) / len(valid)) if trail and valid else None
         rows.append(evaluate("%s %s" % (code, spec.get("name", "")), px, fpe, spec.get("eps", {}),
-                             base, key=code, trail_pe=trail, pe_pctl=pctl, n_hist=len(valid)))
+                             base, key=code, trail_pe=trail, pe_pctl=pctl, n_hist=len(valid),
+                             confidence=spec.get("confidence"),
+                             est_age=(today - dt.date.fromisoformat(spec["consensus_date"])).days
+                             if spec.get("consensus_date") else None))
     return rows, as_of or today.isoformat()
 
 
@@ -227,12 +318,16 @@ def push(msg: str, as_of: str, state: dict) -> bool:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="已反映年數燈")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--no-update", action="store_true", help="不抓 FactSet 共識")
     args = ap.parse_args(argv)
     today = dt.datetime.now(TZ_TPE).date()
     inputs = json.loads(INPUTS_PATH.read_text(encoding="utf-8"))
+    diffs = [] if args.no_update else update_consensus(inputs)
+    if not args.dry_run:
+        INPUTS_PATH.write_text(json.dumps(inputs, ensure_ascii=False, indent=1), encoding="utf-8")
     rows, as_of = build(inputs, today)
     stale = inputs_stale(inputs.get("updated"), today)
-    msg = format_message(rows, as_of, stale)
+    msg = format_message(rows, as_of, stale, diffs)
     print(msg)
     if args.dry_run:
         return 0
