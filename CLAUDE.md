@@ -5,7 +5,7 @@ Equity research coverage of **926 Taiwan-listed electronics companies** (TWSE + 
 
 This project pairs with two sibling systems on the same machine:
 - `trading-timescaledb` (Docker, populated by `/Users/lulala/Documents/coding/database/` `tmf-*` stack) — authoritative Taiwan market-data source: ticks, trades, 三大法人 institutional flow, OFI, options IV. **Read-only from this platform.** Any TWSE data gap is fixed in that repo, not here.
-- `knowledge-platform-*` Docker stack (FalkorDB :6380 + pgvector Postgres :5433) — reused for the electronics supply-chain knowledge graph under Graphiti `group_id="tw-electronics"` and a dedicated Postgres DB `tw_electronics`.
+- `knowledge_manager-*` Docker stack (FalkorDB :6381 + pgvector Postgres :5433). The electronics supply-chain graph lives in the dedicated Postgres DB `tw_electronics`, schema `kg` (typed edges built from the reports by `scripts/kg_build.py`). The Graphiti graph in FalkorDB holds the personal Obsidian vault only (`group_id="default"`); there is no `tw-electronics` Graphiti group.
 
 ---
 
@@ -232,6 +232,7 @@ Pilot_Reports/{Industry}/{Ticker}_{ChineseName}.md
 | Update Valuation | `python scripts/update_valuation.py [scope]` | Refresh 估值指標 only (fast, no financials) |
 | Discover | `python scripts/discover.py "<buzzword>" [--smart] [--apply]` | Reverse search: find companies by buzzword |
 | Thematic Screens | `python scripts/build_themes.py` | Generate themes/ supply chain maps |
+| Supply-chain Edges | `python scripts/kg_build.py [--dry-run] [scope]` | Reports → typed edges (供應商/客戶/競爭/技術/材料/應用) in Postgres `tw_electronics.kg`; needs `KG_DSN` |
 
 ### Scope Syntax (shared across all scripts)
 ```
