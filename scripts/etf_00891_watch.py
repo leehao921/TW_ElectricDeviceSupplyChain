@@ -5,7 +5,8 @@
 帶定義 (ATH 動態):
 - add1: 距 ATH -20% (股利池進場) / add2: -30% (加倍) / add3: -35% (黑天鵝質押層)
 - trim: 乖離 MA200 >= +45% (歷史 P95 噴出帶) — 只賣疊加不賣核心
-- 股利規則: 價 < MA200 再投入, 價 > MA200 留現金
+- 股利規則 (用戶 2026-12-09 改): 股利與收割獲利先保存進回補池, 回補燈亮才進場
+  (rebuy_pool: 第 1 批 −15% 或 IV≥30 動用 50%, 第 2 批 −20% 或 IV≥35 動用剩餘)
 推 inbox topic=etf-00891, 換帶事件 🚨。
 """
 from __future__ import annotations
@@ -42,8 +43,11 @@ def classify_band(drawdown: float, dev: float) -> str:
     return "hold"
 
 
-def dividend_rule(price: float, ma200: float) -> str:
-    return "reinvest" if price < ma200 else "hold_cash"
+def dividend_rule(drawdown: float, iv) -> str | None:
+    """股利池燈: None=保存 / batch1 / batch2 (見 rebuy_pool)。"""
+    sys.path.insert(0, str(REPO / "scripts"))
+    import rebuy_pool
+    return rebuy_pool.light(drawdown, iv)
 
 
 def detect_cross(prev_band: str | None, cur_band: str) -> str | None:
@@ -54,18 +58,16 @@ def detect_cross(prev_band: str | None, cur_band: str) -> str | None:
     return f"exit_{prev_band}"
 
 
-DIV_LABEL = {"reinvest": "配息→立即再投入 (價<MA200 折價區)",
-             "hold_cash": "配息→留現金進回檔彈藥池 (價>MA200)"}
-
-
 def build_msg(price: float, ath: float, drawdown: float, dev: float,
-              band: str, cross: str | None, div_rule: str, ma200: float) -> str:
+              band: str, cross: str | None, div_rule: str | None, ma200: float) -> str:
     alarm = "🚨 " if cross else ""
     lines = [f"{alarm}00891 {price:.2f} · 距 ATH {ath:.2f} {drawdown:+.1f}% · 乖離 MA200({ma200:.1f}) {dev:+.1f}%"]
     if cross:
         lines.append(f"換帶: {cross}")
     lines.append(BAND_LABEL[band])
-    lines.append(f"股利規則: {DIV_LABEL[div_rule]}")
+    sys.path.insert(0, str(REPO / "scripts"))
+    import rebuy_pool
+    lines.append(rebuy_pool.text(div_rule))
     nxt = []
     if band == "hold":
         nxt.append(f"add1 觸發價 {ath*(1+ADD1/100):.1f}")
@@ -83,6 +85,12 @@ def fetch() -> tuple[float, float, float, float]:
     ma200 = float(c.rolling(200).mean().iloc[-1])
     dev = (price / ma200 - 1) * 100
     return price, ath, ma200, dev
+
+
+def rebuy_pool_iv():
+    sys.path.insert(0, str(REPO / "scripts"))
+    import rebuy_pool
+    return rebuy_pool.latest_iv()
 
 
 def push_inbox(msg: str, cross: str | None) -> None:
@@ -109,7 +117,7 @@ def main() -> int:
     band = classify_band(drawdown, dev)
     cross = detect_cross(prev, band)
     msg = build_msg(price, ath, drawdown, dev, band, cross,
-                    dividend_rule(price, ma200), ma200)
+                    dividend_rule(drawdown, rebuy_pool_iv()), ma200)
     print(msg)
     push_inbox(msg, cross)
     STATE_PATH.write_text(json.dumps(

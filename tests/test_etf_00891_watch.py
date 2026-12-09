@@ -23,9 +23,11 @@ def test_classify_band_trim_needs_high_dev():
     assert ew.classify_band(drawdown=0.0, dev=44.9) == "hold"     # 差一點不觸發
 
 
-def test_dividend_rule():
-    assert ew.dividend_rule(price=33.7, ma200=27.6) == "hold_cash"    # 價 > MA200 → 留現金
-    assert ew.dividend_rule(price=25.0, ma200=27.6) == "reinvest"     # 價 < MA200 → 再投入
+def test_dividend_rule_pool_until_low():
+    # 用戶 2026-12-09: 股利先保存, 等低點 (回補燈) 才進場 — 不再依 MA200 立即再投入
+    assert ew.dividend_rule(drawdown=-10.0, iv=25.0) is None          # 保存
+    assert ew.dividend_rule(drawdown=-16.0, iv=25.0) == "batch1"
+    assert ew.dividend_rule(drawdown=-24.5, iv=48.8) == "batch2"
 
 
 def test_detect_cross_band_change_only():
@@ -37,7 +39,7 @@ def test_detect_cross_band_change_only():
 
 def test_build_msg_contains_key_levels():
     msg = ew.build_msg(price=31.2, ath=39.11, drawdown=-20.2, dev=3.0,
-                       band="add1", cross="enter_add1", div_rule="reinvest",
+                       band="add1", cross="enter_add1", div_rule="batch2",
                        ma200=30.3)
     assert "🚨" in msg and "31.2" in msg
     assert "add1" in msg or "股利池" in msg
@@ -46,5 +48,12 @@ def test_build_msg_contains_key_levels():
 
 def test_build_msg_hold_quiet():
     msg = ew.build_msg(price=33.69, ath=39.11, drawdown=-13.9, dev=22.2,
-                       band="hold", cross=None, div_rule="hold_cash", ma200=27.6)
+                       band="hold", cross=None, div_rule=None, ma200=27.6)
     assert "🚨" not in msg
+    assert "保存" in msg
+
+
+def test_build_msg_shows_pool_deploy():
+    msg = ew.build_msg(price=29.3, ath=38.81, drawdown=-24.5, dev=-5.0,
+                       band="add1", cross=None, div_rule="batch2", ma200=31.0)
+    assert "第 2 批" in msg

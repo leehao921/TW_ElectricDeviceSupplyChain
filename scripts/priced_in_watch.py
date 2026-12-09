@@ -33,6 +33,7 @@ TZ_TPE = dt.timezone(dt.timedelta(hours=8))
 REPO = Path(__file__).resolve().parents[1]
 INPUTS_PATH = REPO / "data" / "priced_in_inputs.json"
 STATE_PATH = REPO / "data" / "priced_in_state.json"
+EVENTS_PATH = REPO / "data" / "eps_revision_events.jsonl"   # satellite_paper 策略 A
 PE_DIR = REPO / "data" / "pe_history"
 BWIBBU_URL = "https://www.twse.com.tw/rwd/zh/afterTrading/BWIBBU"
 INBOX_STREAM = "claude:inbox"
@@ -195,6 +196,12 @@ def parse_factset(html: str):
     return {"eps": eps, "n_analysts": int(m.group(1)) if m else None} if eps else None
 
 
+def revision_events(code: str, old: dict, new: dict, date: str) -> list:
+    """FactSet 中位數變動 → 事件 (satellite_paper 策略 A 讀 data/eps_revision_events.jsonl)。"""
+    return [{"date": date, "code": code, "year": y, "old": old[y], "new": v}
+            for y, v in new.items() if y in (old or {}) and old[y] != v]
+
+
 def merge_consensus(inputs: dict, code: str, got: dict, date: str, url: str) -> list:
     """FactSet 中位數寫入 inputs (manual=True 的不動)；回傳變動描述。"""
     spec = inputs.setdefault("stocks", {}).setdefault(code, {})
@@ -217,7 +224,7 @@ def merge_consensus(inputs: dict, code: str, got: dict, date: str, url: str) -> 
 # ------------------------------------------------------------------ #
 # I/O
 # ------------------------------------------------------------------ #
-def update_consensus(inputs: dict) -> list:
+def update_consensus(inputs: dict, record: bool = True) -> list:
     """news_items 每檔最新 FactSet 文章 (tmf-news-collector 20:05 已收) → 抓頁面解析。"""
     import requests
     sys.path.insert(0, str(REPO / "scripts"))
@@ -247,7 +254,13 @@ def update_consensus(inputs: dict) -> list:
                 continue
             got = parse_factset(html)
             if got:
+                evs = revision_events(code, dict(spec.get("eps") or {}), got["eps"],
+                                      r[0].isoformat())
                 diffs += merge_consensus(inputs, code, got, r[0].isoformat(), r[1])
+                if evs and record and not spec.get("manual"):
+                    with EVENTS_PATH.open("a", encoding="utf-8") as f:
+                        for e in evs:
+                            f.write(json.dumps(e, ensure_ascii=False) + "\n")
             _time.sleep(1.0)
     return diffs
 def _fetch_month(code: str, yyyymm01: str) -> list:
@@ -369,7 +382,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     today = dt.datetime.now(TZ_TPE).date()
     inputs = json.loads(INPUTS_PATH.read_text(encoding="utf-8"))
-    diffs = [] if args.no_update else update_consensus(inputs)
+    diffs = [] if args.no_update else update_consensus(inputs, record=not args.dry_run)
     if not args.dry_run:
         INPUTS_PATH.write_text(json.dumps(inputs, ensure_ascii=False, indent=1), encoding="utf-8")
     rows, as_of = build(inputs, today)

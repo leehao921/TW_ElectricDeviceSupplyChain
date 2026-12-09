@@ -175,3 +175,15 @@ class TestLadderAndTech:
         msg = pw.format_message([r], as_of="x", stale=False)
         assert "1,889/2,182/2,520" in msg and "站上MA20↓ 低點墊高" in msg
         assert "回測" in msg                       # 誠實標註回測結論
+
+
+class TestRevisionEvents:
+    def test_events_for_changed_years(self):
+        ev = pw.revision_events("2454", {"2026": 68.53, "2027": 133.87},
+                                {"2026": 73.43, "2027": 152.44, "2028": 270.0}, "2026-12-01")
+        assert {"date": "2026-12-01", "code": "2454", "year": "2027",
+                "old": 133.87, "new": 152.44} in ev
+        assert all(e["year"] != "2028" for e in ev)          # 無舊值不算修正
+
+    def test_no_change_no_event(self):
+        assert pw.revision_events("2330", {"2027": 1.0}, {"2027": 1.0}, "d") == []
