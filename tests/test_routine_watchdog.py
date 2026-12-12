@@ -266,3 +266,81 @@ def test_check_forwarder_dry_run_no_notify():
     rw.check_forwarder(client, state, datetime(2026, 10, 6, 16, 30), dry_run=True,
                        notify=notes.append)
     assert notes == [] and state == {}
+
+
+# ------------------------------------------------------------------ #
+# infra health (2026-12-12) — the Redis primary sat at maxmemory evicting
+# keys, a replica restart-looped 224x, bar-sync 39,370x and the Docker VM
+# disk filled; none of it raised an alert for 10 weeks.
+# ------------------------------------------------------------------ #
+GB = 1024 ** 3
+HEALTHY = {"redis_used": 1 * GB, "redis_max": 4 * GB, "evicted": 100,
+           "vm_disk_pct": 56.0, "restarts": {"tmf-aggregator": 0}}
+
+
+def test_infra_health_quiet_when_everything_is_normal():
+    assert rw.infra_health(HEALTHY, dict(HEALTHY)) == []
+
+
+def test_infra_health_flags_redis_near_maxmemory():
+    cur = {**HEALTHY, "redis_used": int(3.5 * GB)}
+    (msg,) = rw.infra_health(cur, HEALTHY)
+    assert "Redis" in msg and "88%" in msg
+
+
+def test_infra_health_ignores_redis_without_a_memory_limit():
+    cur = {**HEALTHY, "redis_used": 9 * GB, "redis_max": 0}
+    assert rw.infra_health(cur, HEALTHY) == []
+
+
+def test_infra_health_flags_new_evictions_only():
+    cur = {**HEALTHY, "evicted": 160}
+    (msg,) = rw.infra_health(cur, HEALTHY)
+    assert "淘汰" in msg and "60" in msg
+    # counter went backwards = redis restarted, not an eviction
+    assert rw.infra_health({**HEALTHY, "evicted": 0}, HEALTHY) == []
+    # first run has nothing to compare with
+    assert rw.infra_health(cur, {}) == []
+
+
+def test_infra_health_flags_docker_vm_disk():
+    (msg,) = rw.infra_health({**HEALTHY, "vm_disk_pct": 85.0}, HEALTHY)
+    assert "Docker" in msg and "85%" in msg
+
+
+def test_infra_health_flags_restart_loops_by_delta():
+    prev = {**HEALTHY, "restarts": {"tmf-redis-bar-sync": 39370, "tmf-aggregator": 2}}
+    cur = {**HEALTHY, "restarts": {"tmf-redis-bar-sync": 39400, "tmf-aggregator": 3,
+                                   "new-container": 50}}
+    (msg,) = rw.infra_health(cur, prev)
+    assert "tmf-redis-bar-sync" in msg and "+30" in msg
+    assert "tmf-aggregator" not in msg      # one restart is not a loop
+    assert "new-container" not in msg       # no baseline yet
+
+
+def test_check_infra_stores_snapshot_and_alerts_once_a_day(monkeypatch):
+    sent = []
+    looping = {**HEALTHY, "restarts": {"tmf-redis-bar-sync": 30}}
+    monkeypatch.setattr(rw, "probe_infra", lambda: looping)
+    monkeypatch.setattr(rw, "_send_alert", lambda msgs, now, tags: sent.append(msgs))
+    state = {"infra_prev": {**HEALTHY, "restarts": {"tmf-redis-bar-sync": 0}}}
+    now = datetime(2026, 12, 14, 10, 0)
+
+    assert rw.check_infra(state, now, dry_run=False) is True
+    assert len(sent) == 1 and state["infra_alerted"] == "2026-12-14"
+    assert state["infra_prev"] == looping
+
+    monkeypatch.setattr(rw, "probe_infra",
+                        lambda: {**HEALTHY, "restarts": {"tmf-redis-bar-sync": 60}})
+    rw.check_infra(state, now, dry_run=False)
+    assert len(sent) == 1                                   # same day: no repeat
+    assert state["infra_prev"]["restarts"]["tmf-redis-bar-sync"] == 60
+
+
+def test_check_infra_survives_a_failing_probe(monkeypatch):
+    def boom():
+        raise RuntimeError("docker not running")
+    monkeypatch.setattr(rw, "probe_infra", boom)
+    state = {"infra_prev": HEALTHY}
+    assert rw.check_infra(state, datetime(2026, 12, 14, 10, 0), dry_run=False) is False
+    assert state["infra_prev"] == HEALTHY

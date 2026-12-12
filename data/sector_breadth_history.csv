@@ -3376,14 +3376,421 @@ date,sector,n,breadth
 2026-10-15,Semiconductors,155,24.52
 2026-10-15,Software - Infrastructure,21,9.52
 2026-10-15,Specialty Industrial Machinery,83,12.05
-2026-10-16,Communication Equipment,68,13.24
-2026-10-16,Computer Hardware,110,25.45
+2026-10-16,Communication Equipment,70,12.86
+2026-10-16,Computer Hardware,111,25.23
 2026-10-16,Consumer Electronics,26,0.00
-2026-10-16,Electrical Equipment & Parts,74,8.11
-2026-10-16,Electronic Components,263,27.00
+2026-10-16,Electrical Equipment & Parts,76,7.89
+2026-10-16,Electronic Components,264,26.89
 2026-10-16,Electronics & Computer Distribution,35,14.29
 2026-10-16,Scientific & Technical Instruments,13,7.69
-2026-10-16,Semiconductor Equipment & Materials,62,41.94
+2026-10-16,Semiconductor Equipment & Materials,63,41.27
 2026-10-16,Semiconductors,155,26.45
 2026-10-16,Software - Infrastructure,21,4.76
-2026-10-16,Specialty Industrial Machinery,82,17.07
+2026-10-16,Specialty Industrial Machinery,83,16.87
+2026-10-19,Communication Equipment,70,11.43
+2026-10-19,Computer Hardware,111,19.82
+2026-10-19,Consumer Electronics,26,0.00
+2026-10-19,Electrical Equipment & Parts,76,9.21
+2026-10-19,Electronic Components,264,26.89
+2026-10-19,Electronics & Computer Distribution,35,14.29
+2026-10-19,Scientific & Technical Instruments,13,7.69
+2026-10-19,Semiconductor Equipment & Materials,63,39.68
+2026-10-19,Semiconductors,155,22.58
+2026-10-19,Software - Infrastructure,21,4.76
+2026-10-19,Specialty Industrial Machinery,83,14.46
+2026-10-20,Communication Equipment,70,10.00
+2026-10-20,Computer Hardware,111,20.72
+2026-10-20,Consumer Electronics,26,0.00
+2026-10-20,Electrical Equipment & Parts,76,9.21
+2026-10-20,Electronic Components,264,26.52
+2026-10-20,Electronics & Computer Distribution,35,5.71
+2026-10-20,Scientific & Technical Instruments,13,7.69
+2026-10-20,Semiconductor Equipment & Materials,63,34.92
+2026-10-20,Semiconductors,155,19.35
+2026-10-20,Software - Infrastructure,21,9.52
+2026-10-20,Specialty Industrial Machinery,83,15.66
+2026-10-21,Communication Equipment,70,10.00
+2026-10-21,Computer Hardware,111,22.52
+2026-10-21,Consumer Electronics,26,0.00
+2026-10-21,Electrical Equipment & Parts,76,9.21
+2026-10-21,Electronic Components,264,28.03
+2026-10-21,Electronics & Computer Distribution,35,8.57
+2026-10-21,Scientific & Technical Instruments,13,7.69
+2026-10-21,Semiconductor Equipment & Materials,63,36.51
+2026-10-21,Semiconductors,155,16.13
+2026-10-21,Software - Infrastructure,21,9.52
+2026-10-21,Specialty Industrial Machinery,83,14.46
+2026-10-22,Communication Equipment,70,8.57
+2026-10-22,Computer Hardware,111,22.52
+2026-10-22,Consumer Electronics,26,0.00
+2026-10-22,Electrical Equipment & Parts,76,6.58
+2026-10-22,Electronic Components,264,26.14
+2026-10-22,Electronics & Computer Distribution,35,11.43
+2026-10-22,Scientific & Technical Instruments,13,7.69
+2026-10-22,Semiconductor Equipment & Materials,63,31.75
+2026-10-22,Semiconductors,155,18.71
+2026-10-22,Software - Infrastructure,21,9.52
+2026-10-22,Specialty Industrial Machinery,83,15.66
+2026-10-23,Communication Equipment,70,8.57
+2026-10-23,Computer Hardware,111,21.62
+2026-10-23,Consumer Electronics,26,0.00
+2026-10-23,Electrical Equipment & Parts,76,6.58
+2026-10-23,Electronic Components,264,27.27
+2026-10-23,Electronics & Computer Distribution,35,11.43
+2026-10-23,Scientific & Technical Instruments,13,0.00
+2026-10-23,Semiconductor Equipment & Materials,63,36.51
+2026-10-23,Semiconductors,155,17.42
+2026-10-23,Software - Infrastructure,21,9.52
+2026-10-23,Specialty Industrial Machinery,83,15.66
+2026-10-27,Communication Equipment,70,8.57
+2026-10-27,Computer Hardware,111,26.13
+2026-10-27,Consumer Electronics,26,0.00
+2026-10-27,Electrical Equipment & Parts,76,9.21
+2026-10-27,Electronic Components,264,25.00
+2026-10-27,Electronics & Computer Distribution,35,11.43
+2026-10-27,Scientific & Technical Instruments,13,7.69
+2026-10-27,Semiconductor Equipment & Materials,63,36.51
+2026-10-27,Semiconductors,155,18.06
+2026-10-27,Software - Infrastructure,21,4.76
+2026-10-27,Specialty Industrial Machinery,83,15.66
+2026-10-28,Communication Equipment,70,14.29
+2026-10-28,Computer Hardware,111,27.93
+2026-10-28,Consumer Electronics,26,0.00
+2026-10-28,Electrical Equipment & Parts,76,10.53
+2026-10-28,Electronic Components,264,30.30
+2026-10-28,Electronics & Computer Distribution,35,11.43
+2026-10-28,Scientific & Technical Instruments,13,7.69
+2026-10-28,Semiconductor Equipment & Materials,63,41.27
+2026-10-28,Semiconductors,155,21.29
+2026-10-28,Software - Infrastructure,21,4.76
+2026-10-28,Specialty Industrial Machinery,83,20.48
+2026-10-29,Communication Equipment,70,14.29
+2026-10-29,Computer Hardware,111,27.93
+2026-10-29,Consumer Electronics,26,0.00
+2026-10-29,Electrical Equipment & Parts,76,9.21
+2026-10-29,Electronic Components,264,29.92
+2026-10-29,Electronics & Computer Distribution,35,11.43
+2026-10-29,Scientific & Technical Instruments,13,7.69
+2026-10-29,Semiconductor Equipment & Materials,63,49.21
+2026-10-29,Semiconductors,155,25.81
+2026-10-29,Software - Infrastructure,21,4.76
+2026-10-29,Specialty Industrial Machinery,83,20.48
+2026-10-30,Communication Equipment,70,15.71
+2026-10-30,Computer Hardware,111,24.32
+2026-10-30,Consumer Electronics,26,0.00
+2026-10-30,Electrical Equipment & Parts,76,7.89
+2026-10-30,Electronic Components,264,28.03
+2026-10-30,Electronics & Computer Distribution,35,11.43
+2026-10-30,Scientific & Technical Instruments,13,7.69
+2026-10-30,Semiconductor Equipment & Materials,63,46.03
+2026-10-30,Semiconductors,155,23.23
+2026-10-30,Software - Infrastructure,21,4.76
+2026-10-30,Specialty Industrial Machinery,83,20.48
+2026-11-02,Communication Equipment,70,12.86
+2026-11-02,Computer Hardware,111,19.82
+2026-11-02,Consumer Electronics,26,0.00
+2026-11-02,Electrical Equipment & Parts,76,9.21
+2026-11-02,Electronic Components,264,24.24
+2026-11-02,Electronics & Computer Distribution,35,5.71
+2026-11-02,Scientific & Technical Instruments,13,0.00
+2026-11-02,Semiconductor Equipment & Materials,63,33.33
+2026-11-02,Semiconductors,155,14.84
+2026-11-02,Software - Infrastructure,21,14.29
+2026-11-02,Specialty Industrial Machinery,83,18.07
+2026-11-03,Communication Equipment,70,7.14
+2026-11-03,Computer Hardware,111,16.22
+2026-11-03,Consumer Electronics,26,0.00
+2026-11-03,Electrical Equipment & Parts,76,5.26
+2026-11-03,Electronic Components,264,17.80
+2026-11-03,Electronics & Computer Distribution,35,2.86
+2026-11-03,Scientific & Technical Instruments,13,0.00
+2026-11-03,Semiconductor Equipment & Materials,63,14.29
+2026-11-03,Semiconductors,155,12.26
+2026-11-03,Software - Infrastructure,21,9.52
+2026-11-03,Specialty Industrial Machinery,83,9.64
+2026-11-04,Communication Equipment,70,7.14
+2026-11-04,Computer Hardware,111,16.22
+2026-11-04,Consumer Electronics,26,0.00
+2026-11-04,Electrical Equipment & Parts,76,5.26
+2026-11-04,Electronic Components,264,17.05
+2026-11-04,Electronics & Computer Distribution,35,2.86
+2026-11-04,Scientific & Technical Instruments,13,0.00
+2026-11-04,Semiconductor Equipment & Materials,63,11.11
+2026-11-04,Semiconductors,155,10.32
+2026-11-04,Software - Infrastructure,21,9.52
+2026-11-04,Specialty Industrial Machinery,83,9.64
+2026-11-05,Communication Equipment,70,5.71
+2026-11-05,Computer Hardware,111,10.81
+2026-11-05,Consumer Electronics,26,0.00
+2026-11-05,Electrical Equipment & Parts,76,2.63
+2026-11-05,Electronic Components,264,11.74
+2026-11-05,Electronics & Computer Distribution,35,2.86
+2026-11-05,Scientific & Technical Instruments,13,0.00
+2026-11-05,Semiconductor Equipment & Materials,63,9.52
+2026-11-05,Semiconductors,155,3.23
+2026-11-05,Software - Infrastructure,21,9.52
+2026-11-05,Specialty Industrial Machinery,83,7.23
+2026-11-06,Communication Equipment,70,4.29
+2026-11-06,Computer Hardware,111,9.01
+2026-11-06,Consumer Electronics,26,0.00
+2026-11-06,Electrical Equipment & Parts,76,2.63
+2026-11-06,Electronic Components,264,10.61
+2026-11-06,Electronics & Computer Distribution,35,2.86
+2026-11-06,Scientific & Technical Instruments,13,0.00
+2026-11-06,Semiconductor Equipment & Materials,63,3.17
+2026-11-06,Semiconductors,155,3.87
+2026-11-06,Software - Infrastructure,21,9.52
+2026-11-06,Specialty Industrial Machinery,83,4.82
+2026-11-09,Communication Equipment,70,4.29
+2026-11-09,Computer Hardware,111,9.01
+2026-11-09,Consumer Electronics,26,0.00
+2026-11-09,Electrical Equipment & Parts,76,2.63
+2026-11-09,Electronic Components,264,11.74
+2026-11-09,Electronics & Computer Distribution,35,2.86
+2026-11-09,Scientific & Technical Instruments,13,0.00
+2026-11-09,Semiconductor Equipment & Materials,63,3.17
+2026-11-09,Semiconductors,155,4.52
+2026-11-09,Software - Infrastructure,21,9.52
+2026-11-09,Specialty Industrial Machinery,83,6.02
+2026-11-10,Communication Equipment,70,2.86
+2026-11-10,Computer Hardware,111,9.91
+2026-11-10,Consumer Electronics,26,0.00
+2026-11-10,Electrical Equipment & Parts,76,5.26
+2026-11-10,Electronic Components,264,12.12
+2026-11-10,Electronics & Computer Distribution,35,2.86
+2026-11-10,Scientific & Technical Instruments,13,0.00
+2026-11-10,Semiconductor Equipment & Materials,63,6.35
+2026-11-10,Semiconductors,155,5.16
+2026-11-10,Software - Infrastructure,21,9.52
+2026-11-10,Specialty Industrial Machinery,83,8.43
+2026-11-11,Communication Equipment,70,4.29
+2026-11-11,Computer Hardware,111,12.61
+2026-11-11,Consumer Electronics,26,0.00
+2026-11-11,Electrical Equipment & Parts,76,5.26
+2026-11-11,Electronic Components,264,13.64
+2026-11-11,Electronics & Computer Distribution,35,5.71
+2026-11-11,Scientific & Technical Instruments,13,0.00
+2026-11-11,Semiconductor Equipment & Materials,63,7.94
+2026-11-11,Semiconductors,155,8.39
+2026-11-11,Software - Infrastructure,21,9.52
+2026-11-11,Specialty Industrial Machinery,83,9.64
+2026-11-12,Communication Equipment,70,4.29
+2026-11-12,Computer Hardware,111,11.71
+2026-11-12,Consumer Electronics,26,0.00
+2026-11-12,Electrical Equipment & Parts,76,3.95
+2026-11-12,Electronic Components,264,12.12
+2026-11-12,Electronics & Computer Distribution,35,2.86
+2026-11-12,Scientific & Technical Instruments,13,0.00
+2026-11-12,Semiconductor Equipment & Materials,63,4.76
+2026-11-12,Semiconductors,155,5.81
+2026-11-12,Software - Infrastructure,21,9.52
+2026-11-12,Specialty Industrial Machinery,83,10.84
+2026-11-13,Communication Equipment,70,7.14
+2026-11-13,Computer Hardware,111,13.51
+2026-11-13,Consumer Electronics,26,0.00
+2026-11-13,Electrical Equipment & Parts,76,5.26
+2026-11-13,Electronic Components,264,12.88
+2026-11-13,Electronics & Computer Distribution,35,5.71
+2026-11-13,Scientific & Technical Instruments,13,0.00
+2026-11-13,Semiconductor Equipment & Materials,63,9.52
+2026-11-13,Semiconductors,155,7.74
+2026-11-13,Software - Infrastructure,21,9.52
+2026-11-13,Specialty Industrial Machinery,83,7.23
+2026-11-16,Communication Equipment,70,5.71
+2026-11-16,Computer Hardware,111,8.11
+2026-11-16,Consumer Electronics,26,0.00
+2026-11-16,Electrical Equipment & Parts,76,3.95
+2026-11-16,Electronic Components,264,10.23
+2026-11-16,Electronics & Computer Distribution,35,5.71
+2026-11-16,Scientific & Technical Instruments,13,0.00
+2026-11-16,Semiconductor Equipment & Materials,63,4.76
+2026-11-16,Semiconductors,155,5.16
+2026-11-16,Software - Infrastructure,21,14.29
+2026-11-16,Specialty Industrial Machinery,83,6.02
+2026-11-17,Communication Equipment,70,4.29
+2026-11-17,Computer Hardware,111,5.41
+2026-11-17,Consumer Electronics,26,0.00
+2026-11-17,Electrical Equipment & Parts,76,3.95
+2026-11-17,Electronic Components,264,8.33
+2026-11-17,Electronics & Computer Distribution,35,5.71
+2026-11-17,Scientific & Technical Instruments,13,0.00
+2026-11-17,Semiconductor Equipment & Materials,63,1.59
+2026-11-17,Semiconductors,155,3.23
+2026-11-17,Software - Infrastructure,21,9.52
+2026-11-17,Specialty Industrial Machinery,83,2.41
+2026-11-18,Communication Equipment,70,5.71
+2026-11-18,Computer Hardware,111,8.11
+2026-11-18,Consumer Electronics,26,0.00
+2026-11-18,Electrical Equipment & Parts,76,3.95
+2026-11-18,Electronic Components,264,7.58
+2026-11-18,Electronics & Computer Distribution,35,5.71
+2026-11-18,Scientific & Technical Instruments,13,0.00
+2026-11-18,Semiconductor Equipment & Materials,63,1.59
+2026-11-18,Semiconductors,155,3.87
+2026-11-18,Software - Infrastructure,21,9.52
+2026-11-18,Specialty Industrial Machinery,83,3.61
+2026-11-19,Communication Equipment,70,4.29
+2026-11-19,Computer Hardware,111,4.50
+2026-11-19,Consumer Electronics,26,0.00
+2026-11-19,Electrical Equipment & Parts,76,2.63
+2026-11-19,Electronic Components,264,3.79
+2026-11-19,Electronics & Computer Distribution,35,2.86
+2026-11-19,Scientific & Technical Instruments,13,0.00
+2026-11-19,Semiconductor Equipment & Materials,63,0.00
+2026-11-19,Semiconductors,155,1.29
+2026-11-19,Software - Infrastructure,21,9.52
+2026-11-19,Specialty Industrial Machinery,83,1.20
+2026-11-20,Communication Equipment,70,4.29
+2026-11-20,Computer Hardware,111,2.70
+2026-11-20,Consumer Electronics,26,0.00
+2026-11-20,Electrical Equipment & Parts,76,2.63
+2026-11-20,Electronic Components,264,3.41
+2026-11-20,Electronics & Computer Distribution,35,5.71
+2026-11-20,Scientific & Technical Instruments,13,0.00
+2026-11-20,Semiconductor Equipment & Materials,63,0.00
+2026-11-20,Semiconductors,155,0.00
+2026-11-20,Software - Infrastructure,21,9.52
+2026-11-20,Specialty Industrial Machinery,83,0.00
+2026-11-23,Communication Equipment,70,4.29
+2026-11-23,Computer Hardware,111,3.60
+2026-11-23,Consumer Electronics,26,0.00
+2026-11-23,Electrical Equipment & Parts,76,2.63
+2026-11-23,Electronic Components,264,3.41
+2026-11-23,Electronics & Computer Distribution,35,2.86
+2026-11-23,Scientific & Technical Instruments,13,0.00
+2026-11-23,Semiconductor Equipment & Materials,63,0.00
+2026-11-23,Semiconductors,155,1.29
+2026-11-23,Software - Infrastructure,21,9.52
+2026-11-23,Specialty Industrial Machinery,83,0.00
+2026-11-24,Communication Equipment,70,4.29
+2026-11-24,Computer Hardware,111,4.50
+2026-11-24,Consumer Electronics,26,0.00
+2026-11-24,Electrical Equipment & Parts,76,2.63
+2026-11-24,Electronic Components,264,3.79
+2026-11-24,Electronics & Computer Distribution,35,5.71
+2026-11-24,Scientific & Technical Instruments,13,0.00
+2026-11-24,Semiconductor Equipment & Materials,63,0.00
+2026-11-24,Semiconductors,155,1.94
+2026-11-24,Software - Infrastructure,21,9.52
+2026-11-24,Specialty Industrial Machinery,83,0.00
+2026-11-25,Communication Equipment,70,4.29
+2026-11-25,Computer Hardware,111,2.70
+2026-11-25,Consumer Electronics,26,0.00
+2026-11-25,Electrical Equipment & Parts,76,2.63
+2026-11-25,Electronic Components,264,3.79
+2026-11-25,Electronics & Computer Distribution,35,2.86
+2026-11-25,Scientific & Technical Instruments,13,0.00
+2026-11-25,Semiconductor Equipment & Materials,63,0.00
+2026-11-25,Semiconductors,155,1.29
+2026-11-25,Software - Infrastructure,21,9.52
+2026-11-25,Specialty Industrial Machinery,83,0.00
+2026-11-26,Communication Equipment,70,4.29
+2026-11-26,Computer Hardware,111,4.50
+2026-11-26,Consumer Electronics,26,0.00
+2026-11-26,Electrical Equipment & Parts,76,2.63
+2026-11-26,Electronic Components,264,3.79
+2026-11-26,Electronics & Computer Distribution,35,2.86
+2026-11-26,Scientific & Technical Instruments,13,0.00
+2026-11-26,Semiconductor Equipment & Materials,63,0.00
+2026-11-26,Semiconductors,155,1.29
+2026-11-26,Software - Infrastructure,21,9.52
+2026-11-26,Specialty Industrial Machinery,83,0.00
+2026-11-27,Communication Equipment,70,4.29
+2026-11-27,Computer Hardware,111,3.60
+2026-11-27,Consumer Electronics,26,0.00
+2026-11-27,Electrical Equipment & Parts,76,2.63
+2026-11-27,Electronic Components,264,4.17
+2026-11-27,Electronics & Computer Distribution,35,2.86
+2026-11-27,Scientific & Technical Instruments,13,0.00
+2026-11-27,Semiconductor Equipment & Materials,63,0.00
+2026-11-27,Semiconductors,155,1.29
+2026-11-27,Software - Infrastructure,21,9.52
+2026-11-27,Specialty Industrial Machinery,83,0.00
+2026-11-30,Communication Equipment,70,4.29
+2026-11-30,Computer Hardware,111,4.50
+2026-11-30,Consumer Electronics,26,0.00
+2026-11-30,Electrical Equipment & Parts,76,1.32
+2026-11-30,Electronic Components,264,4.92
+2026-11-30,Electronics & Computer Distribution,35,2.86
+2026-11-30,Scientific & Technical Instruments,13,0.00
+2026-11-30,Semiconductor Equipment & Materials,63,0.00
+2026-11-30,Semiconductors,155,1.94
+2026-11-30,Software - Infrastructure,21,9.52
+2026-11-30,Specialty Industrial Machinery,83,0.00
+2026-12-01,Communication Equipment,70,5.71
+2026-12-01,Computer Hardware,111,5.41
+2026-12-01,Consumer Electronics,26,0.00
+2026-12-01,Electrical Equipment & Parts,76,2.63
+2026-12-01,Electronic Components,264,6.82
+2026-12-01,Electronics & Computer Distribution,35,5.71
+2026-12-01,Scientific & Technical Instruments,13,0.00
+2026-12-01,Semiconductor Equipment & Materials,63,0.00
+2026-12-01,Semiconductors,155,2.58
+2026-12-01,Software - Infrastructure,21,14.29
+2026-12-01,Specialty Industrial Machinery,83,0.00
+2026-12-02,Communication Equipment,70,5.71
+2026-12-02,Computer Hardware,111,5.41
+2026-12-02,Consumer Electronics,26,0.00
+2026-12-02,Electrical Equipment & Parts,76,1.32
+2026-12-02,Electronic Components,264,6.06
+2026-12-02,Electronics & Computer Distribution,35,5.71
+2026-12-02,Scientific & Technical Instruments,13,0.00
+2026-12-02,Semiconductor Equipment & Materials,63,0.00
+2026-12-02,Semiconductors,155,1.94
+2026-12-02,Software - Infrastructure,21,14.29
+2026-12-02,Specialty Industrial Machinery,83,1.20
+2026-12-03,Communication Equipment,70,10.00
+2026-12-03,Computer Hardware,111,4.50
+2026-12-03,Consumer Electronics,26,0.00
+2026-12-03,Electrical Equipment & Parts,76,1.32
+2026-12-03,Electronic Components,264,5.68
+2026-12-03,Electronics & Computer Distribution,35,5.71
+2026-12-03,Scientific & Technical Instruments,13,0.00
+2026-12-03,Semiconductor Equipment & Materials,63,0.00
+2026-12-03,Semiconductors,155,3.87
+2026-12-03,Software - Infrastructure,21,14.29
+2026-12-03,Specialty Industrial Machinery,83,2.41
+2026-12-04,Communication Equipment,70,10.00
+2026-12-04,Computer Hardware,111,6.31
+2026-12-04,Consumer Electronics,26,0.00
+2026-12-04,Electrical Equipment & Parts,76,3.95
+2026-12-04,Electronic Components,264,6.44
+2026-12-04,Electronics & Computer Distribution,35,5.71
+2026-12-04,Scientific & Technical Instruments,13,0.00
+2026-12-04,Semiconductor Equipment & Materials,63,1.59
+2026-12-04,Semiconductors,155,3.87
+2026-12-04,Software - Infrastructure,21,14.29
+2026-12-04,Specialty Industrial Machinery,83,1.20
+2026-12-07,Communication Equipment,70,10.00
+2026-12-07,Computer Hardware,111,5.41
+2026-12-07,Consumer Electronics,26,0.00
+2026-12-07,Electrical Equipment & Parts,76,3.95
+2026-12-07,Electronic Components,264,5.68
+2026-12-07,Electronics & Computer Distribution,35,2.86
+2026-12-07,Scientific & Technical Instruments,13,0.00
+2026-12-07,Semiconductor Equipment & Materials,63,0.00
+2026-12-07,Semiconductors,155,3.23
+2026-12-07,Software - Infrastructure,21,14.29
+2026-12-07,Specialty Industrial Machinery,83,0.00
+2026-12-08,Communication Equipment,70,10.00
+2026-12-08,Computer Hardware,111,6.31
+2026-12-08,Consumer Electronics,26,0.00
+2026-12-08,Electrical Equipment & Parts,76,3.95
+2026-12-08,Electronic Components,264,4.92
+2026-12-08,Electronics & Computer Distribution,35,5.71
+2026-12-08,Scientific & Technical Instruments,13,0.00
+2026-12-08,Semiconductor Equipment & Materials,63,1.59
+2026-12-08,Semiconductors,155,3.23
+2026-12-08,Software - Infrastructure,21,14.29
+2026-12-08,Specialty Industrial Machinery,83,0.00
+2026-12-09,Communication Equipment,68,10.29
+2026-12-09,Computer Hardware,110,6.36
+2026-12-09,Consumer Electronics,23,0.00
+2026-12-09,Electrical Equipment & Parts,73,2.74
+2026-12-09,Electronic Components,259,5.41
+2026-12-09,Electronics & Computer Distribution,35,5.71
+2026-12-09,Scientific & Technical Instruments,12,0.00
+2026-12-09,Semiconductor Equipment & Materials,63,1.59
+2026-12-09,Semiconductors,152,2.63
+2026-12-09,Software - Infrastructure,20,15.00
+2026-12-09,Specialty Industrial Machinery,83,1.20
