@@ -252,6 +252,86 @@ def check_host(state: dict, now: datetime, dry_run: bool) -> bool:
     return True
 
 
+# --------------------------------------------------------------------------- #
+# Infra health. 2026-12-12: the Redis primary sat at maxmemory evicting keys, the
+# Docker replica restart-looped 224x, tmf-redis-bar-sync 39,370x (futures_ohlcv
+# stale for 10 weeks) and the Docker VM disk hit 100% — with no alert anywhere.
+REDIS_MEM_WARN = 0.85
+VM_DISK_WARN_PCT = 85.0
+RESTART_DELTA_WARN = 5          # restarts between two watchdog runs (30 min)
+DOCKER = "/usr/local/bin/docker"
+VM_DISK_PROBE_CONTAINER = "trading-timescaledb"   # /etc/hosts sits on the VM disk
+
+
+def infra_health(cur: dict, prev: dict) -> list[str]:
+    msgs = []
+    used, cap = cur.get("redis_used", 0), cur.get("redis_max", 0)
+    if cap and used / cap >= REDIS_MEM_WARN:
+        msgs.append(f"🚨 Redis 記憶體 {used / cap:.0%} ({used / 2**30:.1f}/{cap / 2**30:.0f}GB)"
+                    f" — 逼近 maxmemory 會開始淘汰 key, 查哪類 key 在長")
+    evicted = cur.get("evicted", 0) - prev.get("evicted", cur.get("evicted", 0))
+    if evicted > 0:
+        msgs.append(f"🚨 Redis 自上次巡檢淘汰了 {evicted:,} 個 key — 資料正在被丟棄")
+    disk = cur.get("vm_disk_pct", 0.0)
+    if disk >= VM_DISK_WARN_PCT:
+        msgs.append(f"🚨 Docker VM 磁碟 {disk:.0f}% — 滿了會讓 VM 內所有容器寫入失敗")
+    before = prev.get("restarts", {})
+    loops = sorted((n - before[name], name) for name, n in cur.get("restarts", {}).items()
+                   if name in before and n - before[name] >= RESTART_DELTA_WARN)
+    if loops:
+        msgs.append("🚨 容器重啟循環: " + ", ".join(f"{name} +{d}" for d, name in reversed(loops)))
+    return msgs
+
+
+def probe_infra() -> dict:
+    info = make_redis_client().info()
+    df = subprocess.run([DOCKER, "exec", VM_DISK_PROBE_CONTAINER, "df", "-P", "/etc/hosts"],
+                        capture_output=True, text=True, timeout=20).stdout
+    ids = subprocess.run([DOCKER, "ps", "-aq"], capture_output=True, text=True,
+                         timeout=20).stdout.split()
+    out = subprocess.run([DOCKER, "inspect", "--format", "{{.Name}} {{.RestartCount}}", *ids],
+                         capture_output=True, text=True, timeout=30).stdout if ids else ""
+    restarts = {}
+    for line in out.splitlines():
+        name, _, count = line.strip().lstrip("/").rpartition(" ")
+        if name and count.isdigit():
+            restarts[name] = int(count)
+    return {"redis_used": int(info["used_memory"]), "redis_max": int(info.get("maxmemory", 0)),
+            "evicted": int(info.get("evicted_keys", 0)),
+            "vm_disk_pct": float(df.splitlines()[-1].split()[4].rstrip("%")),
+            "restarts": restarts}
+
+
+def _send_alert(msgs: list[str], now: datetime, tags: str) -> None:
+    try:
+        make_redis_client().xadd(INBOX_STREAM, {
+            "ts": now.astimezone().isoformat(), "from": "routine_watchdog", "topic": ALERT_TOPIC,
+            "tags": tags, "as_of": now.date().isoformat(), "msg": "\n".join(msgs)})
+    except Exception:  # noqa: BLE001
+        notify_local(msgs[0])
+
+
+def check_infra(state: dict, now: datetime, dry_run: bool) -> bool:
+    """Every run: compare with the previous snapshot; alert at most once a day.
+    Returns True if state changed."""
+    try:
+        cur = probe_infra()
+    except Exception as e:  # noqa: BLE001
+        print(f"[error] infra probe failed: {e}", file=sys.stderr)
+        return False
+    msgs = infra_health(cur, state.get("infra_prev", {}))
+    for m in msgs:
+        print(m + ("  [dry-run]" if dry_run else ""))
+    if dry_run:
+        return False
+    state["infra_prev"] = cur
+    today = now.date().isoformat()
+    if msgs and state.get("infra_alerted") != today:
+        _send_alert(msgs, now, "watchdog,infra,alert")
+        state["infra_alerted"] = today
+    return True
+
+
 def notify_local(msg: str, title: str = "routine-watchdog") -> None:
     """macOS 通知中心 — 不依賴 TCP / Redis / Discord。"""
     subprocess.run(["osascript", "-e", "on run argv",
@@ -357,6 +437,8 @@ def main(argv: list[str] | None = None) -> int:
     host_state = load_state(state_path)
     host_changed = check_host(host_state, now, args.dry_run)
     if check_forwarder(make_redis_client(), host_state, now, args.dry_run):
+        host_changed = True
+    if check_infra(host_state, now, args.dry_run):
         host_changed = True
     if host_changed:
         save_state(host_state, state_path)
