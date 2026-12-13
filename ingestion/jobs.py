@@ -256,8 +256,11 @@ JOBS["google_news_all"] = ("0 9 * * *", _job_google_news_all)
 # per month) instead of one FinMind call per ticker. _job_finmind_revenue is
 # kept for ad-hoc single-ticker use but no longer scheduled, so the two
 # writers never race on finmind_fundamentals.
-JOBS["monthly_revenue_mops"] = ("50 18 * * *", _job_monthly_revenue_mops)
-JOBS["valuation_daily"] = ("40 18 * * *", _job_valuation_daily)
+# The launchd routine com.lulala.fundamentals-sync (18:40) is the primary
+# writer and also runs the completeness check; these run an hour later as a
+# second line. Both paths are idempotent (fetch log + upsert).
+JOBS["monthly_revenue_mops"] = ("50 19 * * *", _job_monthly_revenue_mops)
+JOBS["valuation_daily"] = ("40 19 * * *", _job_valuation_daily)
 JOBS["graphiti_news_incremental"] = (
     "30 8,12,16,20 * * *", _job_graphiti_news_incremental
 )

@@ -70,6 +70,10 @@ MCP (`tw-electronics-research`): `get_valuation_history(ticker, days)`、
 
 抓取失敗的日子不會寫入 `valuation_fetch_log`, 因此隔天會自動再試, 不需要人工介入。
 
+第二道: Docker 容器 `tw-electronics-scheduler` (`docker/docker-compose.yml`) 每日 19:40 / 19:50 再跑一次
+同樣的估值與月營收工作。兩條路徑都是冪等的 (fetch log + upsert), 重複執行不會重抓已有的日子。
+容器另外負責新聞 RSS、MOPS 重訊等工作; 要停用個別工作, 在 `docker/.env` 設 `INGEST_DISABLED_JOBS=a,b`。
+
 ## 完整度檢查
 
 ```bash

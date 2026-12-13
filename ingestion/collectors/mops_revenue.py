@@ -46,8 +46,8 @@ ON CONFLICT (ticker, report_month) DO UPDATE SET
 # <tr><td>代號</td><td>名稱</td><td>當月營收</td><td>上月營收</td><td>去年當月營收</td>... (千元)
 _ROW = re.compile(
     r"<tr[^>]*>\s*<td[^>]*>(\d{4})</td>\s*<td[^>]*>[^<]*</td>"
-    r"\s*<td[^>]*>\s*(-?[\d,]+)\s*</td>\s*<td[^>]*>\s*(-?[\d,]+)\s*</td>"
-    r"\s*<td[^>]*>\s*(-?[\d,]+)\s*</td>",
+    r"\s*<td[^>]*>\s*(-?[\d,]+)\s*</td>\s*<td[^>]*>([^<]*)</td>"
+    r"\s*<td[^>]*>([^<]*)</td>",
     re.S | re.I,
 )
 
@@ -55,15 +55,22 @@ _ROW = re.compile(
 # --------------------------------------------------------------------------- #
 # Pure helpers (unit-tested)
 # --------------------------------------------------------------------------- #
-def _pct(cur: int, base: int) -> float | None:
-    return round((cur / base - 1.0) * 100, 4) if base > 0 else None
+def _int(text: str) -> int | None:
+    try:
+        return int(text.replace(",", "").strip())
+    except ValueError:                       # 「不適用」或空白
+        return None
+
+
+def _pct(cur: int, base: int | None) -> float | None:
+    return round((cur / base - 1.0) * 100, 4) if base and base > 0 else None
 
 
 def parse_revenue_page(html: str) -> list[tuple]:
     """→ [(ticker, revenue_元, yoy_pct, mom_pct)]。成長率由水準值自算, 基期 ≤ 0 為 None。"""
     out = []
     for m in _ROW.finditer(html):
-        cur, prev, ly = (int(g.replace(",", "")) for g in m.groups()[1:])
+        cur, prev, ly = (_int(g) for g in m.groups()[1:])
         out.append((m.group(1), cur * 1000, _pct(cur, ly), _pct(cur, prev)))
     return out
 

@@ -116,3 +116,11 @@ def test_assess_expects_last_month_revenue_only_after_the_15th():
 def test_assess_flags_partial_latest_revenue_month():
     out = assess(_stats(revenue_counts={dt.date(2026, 11, 1): 900, dt.date(2026, 10, 1): 1810}))
     assert any("900" in w for w in out)
+
+
+def test_parse_revenue_page_keeps_row_when_prior_month_is_not_applicable():
+    # 2013-01 是 IFRS 首月, 「上月營收」欄為「不適用」; 該列仍須入庫
+    html = ("<tr align=right><td align=center>1101</td><td align=left>台泥</td>"
+            "<td nowrap> 9,134,465</td><td nowrap>不適用</td><td nowrap> 7,125,036</td>"
+            "<td>不適用</td><Td nowrap> 28.20</td></tr>")
+    assert rev.parse_revenue_page(html) == [("1101", 9_134_465_000, 28.2024, None)]

@@ -52,3 +52,13 @@ def test_ingestion_jobs_module_imports_and_registers_fundamentals_jobs():
     assert {"valuation_daily", "monthly_revenue_mops"} <= set(jobs.JOBS)
     assert "finmind_revenue" not in jobs.JOBS
     assert {"event_factor_refresh_weekly", "market_monitor_intraday"} <= set(jobs.JOBS)
+
+
+def test_scheduler_skips_jobs_listed_in_disabled_env(monkeypatch):
+    from ingestion import scheduler
+    monkeypatch.setenv("INGEST_DISABLED_JOBS", "graphiti_news_incremental, rss_udn")
+    monkeypatch.setattr(scheduler, "JOBS", {})
+    scheduler._load_jobs()
+    assert "graphiti_news_incremental" not in scheduler.JOBS
+    assert "rss_udn" not in scheduler.JOBS
+    assert "valuation_daily" in scheduler.JOBS
