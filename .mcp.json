@@ -2,36 +2,40 @@
   "mcpServers": {
     "tw-electronics-research": {
       "type": "stdio",
-      "command": "uv",
+      "command": "/Users/lulala/Documents/coding/My-TW-Coverage/.venv/bin/python",
       "args": [
-        "run",
-        "--directory",
-        "/Users/lulala/Documents/coding/My-TW-Coverage",
-        "mcp",
-        "run",
-        "mcp_server/server.py"
+        "-m",
+        "mcp_server.server"
       ],
       "env": {
         "PG_NEWS_DSN": "postgresql://knowledge:knowledge@localhost:5433/tw_electronics",
         "PG_TRADING_DSN": "postgresql://tmf:tmf_dev_2026@localhost:5432/tmf_market_data",
         "FALKORDB_HOST": "localhost",
-        "FALKORDB_PORT": "6380",
+        "FALKORDB_PORT": "6381",
         "GRAPHITI_GROUP_ID": "tw_electronics",
         "OLLAMA_BASE_URL": "http://localhost:11434",
         "EMBEDDING_MODEL": "bge-m3",
-        "REPO_ROOT": "/Users/lulala/Documents/coding/My-TW-Coverage"
+        "REPO_ROOT": "/Users/lulala/Documents/coding/My-TW-Coverage",
+        "PYTHONPATH": "/Users/lulala/Documents/coding/My-TW-Coverage"
       }
     },
     "postgres-tw-electronics": {
       "type": "stdio",
       "command": "docker",
       "args": [
-        "run", "-i", "--rm",
-        "-e", "PGEDGE_DB_HOST",
-        "-e", "PGEDGE_DB_PORT",
-        "-e", "PGEDGE_DB_NAME",
-        "-e", "PGEDGE_DB_USER",
-        "-e", "PGEDGE_DB_PASSWORD",
+        "run",
+        "-i",
+        "--rm",
+        "-e",
+        "PGEDGE_DB_HOST",
+        "-e",
+        "PGEDGE_DB_PORT",
+        "-e",
+        "PGEDGE_DB_NAME",
+        "-e",
+        "PGEDGE_DB_USER",
+        "-e",
+        "PGEDGE_DB_PASSWORD",
         "ghcr.io/pgedge/postgres-mcp:latest"
       ],
       "env": {
@@ -46,8 +50,11 @@
       "type": "stdio",
       "command": "docker",
       "args": [
-        "run", "-i", "--rm",
-        "-e", "REDIS_URL",
+        "run",
+        "-i",
+        "--rm",
+        "-e",
+        "REDIS_URL",
         "mcp/redis:latest"
       ],
       "env": {
