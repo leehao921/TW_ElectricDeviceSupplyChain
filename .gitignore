@@ -57,3 +57,7 @@ data/memory_cycle_inputs.yaml
 # P/B percentile engine — cutoff cache (regenerates on refresh)
 data/pb_percentile_cache.json
 artifacts/sector_treemap/data.json
+
+# periodic-embedding study: raw TWSE/MOPS fetch cache (re-fetchable)
+data/periodic_embed/
+analysis/periodic_embed/*_predictions.csv
