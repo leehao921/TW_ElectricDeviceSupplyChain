@@ -1,6 +1,4 @@
 """Data-layer tests for the periodic-embedding factor study (pure functions only)."""
-import datetime as dt
-
 import numpy as np
 import pandas as pd
 import pytest
@@ -8,58 +6,8 @@ import pytest
 from scripts.research.periodic_embed_data import (
     attach_revenue_pit,
     forward_excess_return,
-    parse_bwibbu_day,
-    parse_revenue_page,
-    revenue_available_date,
     walk_forward_folds,
 )
-
-
-def test_parse_bwibbu_day_reads_fields_by_name_and_blanks_missing_pe():
-    j = {
-        "stat": "OK",
-        "fields": ["證券代號", "證券名稱", "收盤價", "殖利率(%)", "股利年度", "本益比", "股價淨值比", "財報年/季"],
-        "data": [
-            ["2330", "台積電", "1,075.00", "1.49", 113, "27.80", "6.90", "113/3"],
-            ["2408", "南亞科", "30.00", "0.00", 113, "-", "0.55", "113/3"],
-        ],
-    }
-    out = parse_bwibbu_day(j)
-    assert out["2330"] == {"pe": 27.8, "pb": 6.9, "yld": 1.49}
-    assert out["2408"]["pe"] is None          # loss-making: no P/E, must not become 0
-    assert out["2408"]["yld"] == 0.0          # a real zero yield stays zero
-
-
-def test_parse_bwibbu_day_returns_empty_on_holiday_payload():
-    assert parse_bwibbu_day({"stat": "很抱歉，沒有符合條件的資料!"}) == {}
-
-
-REV_HTML = """
-<tr align=right><td align=center>2330</td><td align=left>台積電</td>
-<td nowrap> 300,000</td><td nowrap> 250,000</td><td nowrap> 200,000</td>
-<td nowrap> 20.00</td><Td nowrap> 50.00</td><td nowrap>1</td><td nowrap>1</td><td nowrap>1</td><td align=center>-</td></tr>
-<tr align=right><td align=center>9999</td><td align=left>新上市</td>
-<td nowrap> 100</td><td nowrap> 0</td><td nowrap> 0</td>
-<td nowrap> 0.00</td><Td nowrap> 0.00</td><td nowrap>1</td><td nowrap>1</td><td nowrap>1</td><td align=center>-</td></tr>
-"""
-
-
-def test_parse_revenue_page_computes_mom_and_yoy_from_levels():
-    out = parse_revenue_page(REV_HTML)
-    assert out["2330"]["rev"] == 300000
-    assert out["2330"]["mom"] == pytest.approx(0.20)
-    assert out["2330"]["yoy"] == pytest.approx(0.50)
-
-
-def test_parse_revenue_page_zero_base_gives_nan_not_inf():
-    out = parse_revenue_page(REV_HTML)
-    assert np.isnan(out["9999"]["yoy"]) and np.isnan(out["9999"]["mom"])
-
-
-def test_revenue_available_date_is_day_after_statutory_deadline():
-    # 月營收法定 10 日前公告 → 保守視為次月 11 日起可用
-    assert revenue_available_date(2025, 3) == dt.date(2025, 4, 11)
-    assert revenue_available_date(2025, 12) == dt.date(2026, 1, 11)
 
 
 def test_attach_revenue_pit_never_uses_unpublished_month():
@@ -69,7 +17,7 @@ def test_attach_revenue_pit_never_uses_unpublished_month():
     })
     rev = pd.DataFrame({
         "symbol": ["2330", "2330"],
-        "year": [2025, 2025], "month": [2, 3],
+        "available_date": pd.to_datetime(["2025-03-11", "2025-04-11"]),
         "yoy": [0.1, 0.9], "mom": [0.0, 0.3],
     })
     out = attach_revenue_pit(panel, rev).sort_values("date")

@@ -1,10 +1,10 @@
-"""FastMCP stdio server exposing 10 research tools over the TW coverage."""
+"""FastMCP stdio server exposing 13 research tools over the TW coverage."""
 
 from __future__ import annotations
 
 from fastmcp import FastMCP
 
-from mcp_server.tools import graph, market, news, reports
+from mcp_server.tools import fundamentals, graph, market, news, reports
 
 app = FastMCP("tw-electronics-research")
 
@@ -69,6 +69,24 @@ async def get_price_history(ticker: str, days: int = 30) -> list[dict]:
 async def get_institutional_flow(ticker: str, days: int = 5) -> list[dict]:
     """Return recent institutional flow rows for `ticker`."""
     return await market.get_institutional_flow(ticker, days=days)
+
+
+@app.tool()
+async def get_valuation_history(ticker: str, days: int = 30) -> list[dict]:
+    """Return daily P/E, P/B and dividend yield for `ticker` (newest first)."""
+    return await fundamentals.get_valuation_history(ticker, days=days)
+
+
+@app.tool()
+async def get_monthly_revenue(ticker: str, months: int = 24) -> list[dict]:
+    """Return monthly revenue with YoY/MoM % and point-in-time available_date."""
+    return await fundamentals.get_monthly_revenue(ticker, months=months)
+
+
+@app.tool()
+async def get_fundamentals_coverage() -> dict:
+    """Return date span, counts and known gaps of the fundamentals store."""
+    return await fundamentals.get_fundamentals_coverage()
 
 
 if __name__ == "__main__":

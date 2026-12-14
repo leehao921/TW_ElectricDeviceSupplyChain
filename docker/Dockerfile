@@ -15,7 +15,11 @@ RUN useradd --create-home --shell /bin/bash scheduler
 WORKDIR /app
 
 COPY requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r /app/requirements.txt
+# shioaji is for host-side trading scripts only: it has no linux/arm64 wheel at
+# the pinned version, and this container must never hold a Shioaji session
+# (the account is capped at 5 concurrent logins).
+RUN grep -v '^shioaji' /app/requirements.txt > /tmp/requirements.scheduler.txt \
+ && pip install --no-cache-dir -r /tmp/requirements.scheduler.txt
 
 # Application code (ingestion/, graph/, scripts/utils.py) is provided at
 # runtime via the bind mount declared in docker-compose.yml (../:/app:ro).

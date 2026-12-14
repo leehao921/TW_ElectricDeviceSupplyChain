@@ -1,36 +1,32 @@
 #!/usr/bin/env python3
 """Data layer for the periodic-embedding factor study.
 
-Sources
-  - 價格 + 三大法人: trading-timescaledb `institutional_stock` (read-only)
-  - 本益比 / 淨值比 / 殖利率: TWSE BWIBBU_d (全市場單日查詢), 快取於 data/periodic_embed/bwibbu/
-  - 月營收: MOPS t21sc03 彙總表 (上市, 國內 + KY), 快取於 data/periodic_embed/revenue/
+Sources (all read-only, nothing is fetched here)
+  - 價格 + 三大法人: trading-timescaledb `institutional_stock`
+  - 本益比 / 淨值比 / 殖利率: tw_electronics `valuation_daily`
+  - 月營收: tw_electronics `monthly_revenue` (含 point-in-time 的 available_date)
+  基本面兩張表由 scripts/fundamentals_sync.py 每日維護, 見 docs/fundamentals_data.md。
 
 Point-in-time 規則
   - 估值: 當日收盤後公布 → 當日特徵只預測「之後」的報酬 (label 從 t 收盤起算)
-  - 月營收: 法定次月 10 日前公告 → 一律視為次月 11 日起可用
+  - 月營收: available_date (次月 11 日) <= 交易日才可用
 
 用法
-  python scripts/research/periodic_embed_data.py fetch            # 補抓快取 (可續跑)
   python scripts/research/periodic_embed_data.py build --universe top30
 """
 from __future__ import annotations
 
 import argparse
-import datetime as dt
-import json
 import os
-import re
 import sys
-import time
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO))
 CACHE = REPO / "data" / "periodic_embed"
-UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"
 
 DB_CONFIG = dict(
     host=os.environ.get("DB_HOST", "localhost"),
@@ -53,62 +49,16 @@ HORIZON = 20
 # --------------------------------------------------------------------------- #
 # Pure parsers / transforms (unit-tested)
 # --------------------------------------------------------------------------- #
-def _num(x):
-    try:
-        return float(str(x).replace(",", "").strip())
-    except ValueError:
-        return None
-
-
-def parse_bwibbu_day(j: dict) -> dict:
-    """TWSE BWIBBU_d 單日全市場 → {code: {pe, pb, yld}}。虧損股本益比為 None。"""
-    f = j.get("fields") or []
-    if "本益比" not in f:
-        return {}
-    ic, ipe, ipb, iy = (f.index(k) for k in ("證券代號", "本益比", "股價淨值比", "殖利率(%)"))
-    return {str(r[ic]).strip(): {"pe": _num(r[ipe]), "pb": _num(r[ipb]), "yld": _num(r[iy])}
-            for r in j.get("data") or []}
-
-
-_REV_ROW = re.compile(
-    r"<tr[^>]*>\s*<td[^>]*>(\d{4})</td>\s*<td[^>]*>[^<]*</td>"
-    r"\s*<td[^>]*>\s*(-?[\d,]+)\s*</td>\s*<td[^>]*>\s*(-?[\d,]+)\s*</td>"
-    r"\s*<td[^>]*>\s*(-?[\d,]+)\s*</td>",
-    re.S | re.I,
-)
-
-
-def _growth(cur: float, base: float) -> float:
-    return cur / base - 1.0 if base and base > 0 else float("nan")
-
-
-def parse_revenue_page(html: str) -> dict:
-    """MOPS 月營收彙總頁 → {ticker: {rev, mom, yoy}} (千元; 成長率由水準值自算)。"""
-    out = {}
-    for m in _REV_ROW.finditer(html):
-        cur, prev, ly = (float(g.replace(",", "")) for g in m.groups()[1:])
-        out[m.group(1)] = {"rev": cur, "mom": _growth(cur, prev), "yoy": _growth(cur, ly)}
-    return out
-
-
-def revenue_available_date(year: int, month: int) -> dt.date:
-    """月營收可用日: 次月 11 日 (法定 10 日前公告, 保守多留一天)。"""
-    y, m = (year + 1, 1) if month == 12 else (year, month + 1)
-    return dt.date(y, m, 11)
-
-
 def attach_revenue_pit(panel: pd.DataFrame, rev: pd.DataFrame) -> pd.DataFrame:
-    """把月營收欄位以 as-of (可用日 <= 交易日) 併入日頻 panel。"""
+    """把月營收欄位以 as-of (available_date <= 交易日) 併入日頻 panel。"""
     rev = rev.copy()
-    rev["avail"] = pd.to_datetime(
-        [revenue_available_date(y, m) for y, m in zip(rev["year"], rev["month"])]
-    ).astype("datetime64[ns]")
-    rev = rev.drop(columns=["year", "month"]).sort_values("avail")
+    rev["available_date"] = pd.to_datetime(rev["available_date"]).astype("datetime64[ns]")
+    rev = rev.sort_values("available_date")
     left = panel.copy()
     left["date"] = left["date"].astype("datetime64[ns]")
-    out = pd.merge_asof(left.sort_values("date"), rev, left_on="date", right_on="avail",
-                        by="symbol", direction="backward")
-    return out.drop(columns=["avail"])
+    out = pd.merge_asof(left.sort_values("date"), rev, left_on="date",
+                        right_on="available_date", by="symbol", direction="backward")
+    return out.drop(columns=["available_date"])
 
 
 def forward_excess_return(df: pd.DataFrame, horizon: int) -> pd.DataFrame:
@@ -129,78 +79,9 @@ def walk_forward_folds(dates, min_train: int, test_size: int, horizon: int) -> l
     return folds
 
 
-# --------------------------------------------------------------------------- #
-# Fetch (network; cached, resumable)
-# --------------------------------------------------------------------------- #
-def _get(url: str, referer: str | None = None, tries: int = 4):
-    import requests
-    h = {"User-Agent": UA, "Accept-Language": "zh-TW,zh;q=0.9"}
-    if referer:
-        h["Referer"] = referer
-    for i in range(tries):
-        try:
-            r = requests.get(url, headers=h, timeout=30)
-            if r.status_code == 200:
-                return r
-            if r.status_code == 404:
-                return None
-        except requests.RequestException as e:
-            sys.stderr.write(f"  retry {i + 1}: {e}\n")
-        time.sleep(5 * (i + 1))
-    raise RuntimeError(f"fetch failed: {url}")
-
-
 def _connect():
     import psycopg2
     return psycopg2.connect(**DB_CONFIG)
-
-
-def trading_dates() -> list:
-    with _connect() as c:
-        return pd.read_sql("select distinct date from institutional_stock where symbol='2330' "
-                           "order by 1", c)["date"].tolist()
-
-
-def fetch_valuation(sleep: float = 3.0) -> None:
-    d = CACHE / "bwibbu"
-    d.mkdir(parents=True, exist_ok=True)
-    todo = [x for x in trading_dates() if not (d / f"{x:%Y%m%d}.json").exists()]
-    print(f"[valuation] {len(todo)} dates to fetch", flush=True)
-    for i, x in enumerate(todo):
-        r = _get("https://www.twse.com.tw/exchangeReport/BWIBBU_d?response=json"
-                 f"&date={x:%Y%m%d}&selectType=ALL")
-        rows = parse_bwibbu_day(r.json()) if r is not None else {}
-        if rows:
-            (d / f"{x:%Y%m%d}.json").write_text(json.dumps(rows))
-        else:
-            sys.stderr.write(f"  [valuation] {x} empty\n")
-        if i % 25 == 0:
-            print(f"[valuation] {i}/{len(todo)} {x} rows={len(rows)}", flush=True)
-        time.sleep(sleep)
-
-
-def fetch_revenue(start=(2023, 11), sleep: float = 2.0) -> None:
-    d = CACHE / "revenue"
-    d.mkdir(parents=True, exist_ok=True)
-    today = dt.date.today()
-    y, m = start
-    while (y, m) < (today.year, today.month):
-        f = d / f"{y}{m:02d}.json"
-        # 當月公告期內 (次月 15 日前) 的頁面仍會增補, 不快取
-        final = today > revenue_available_date(y, m) + dt.timedelta(days=5)
-        if not f.exists():
-            rows = {}
-            for suffix in (0, 1):                      # 0 = 國內公司, 1 = 國外 (KY)
-                r = _get(f"https://mopsov.twse.com.tw/nas/t21/sii/t21sc03_{y - 1911}_{m}_{suffix}.html",
-                         referer="https://mops.twse.com.tw/mops/web/t05st10_ifrs")
-                if r is not None:
-                    r.encoding = "big5"
-                    rows.update(parse_revenue_page(r.text))
-                time.sleep(sleep)
-            print(f"[revenue] {y}-{m:02d} rows={len(rows)}", flush=True)
-            if rows and final:
-                f.write_text(json.dumps(rows))
-        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
 
 
 # --------------------------------------------------------------------------- #
@@ -254,27 +135,20 @@ def load_prices(symbols: list) -> pd.DataFrame:
 
 
 def load_valuation(symbols: list) -> pd.DataFrame:
-    rows, keep = [], set(symbols)
-    for f in sorted((CACHE / "bwibbu").glob("*.json")):
-        for code, v in json.loads(f.read_text()).items():
-            if code in keep:
-                rows.append((f.stem, code, v["pe"], v["pb"], v["yld"]))
-    df = pd.DataFrame(rows, columns=["date", "symbol", "pe", "pb", "yld"])
-    df["date"] = pd.to_datetime(df["date"]).astype("datetime64[ns]")
-    return df
+    from scripts.fundamentals_db import load_valuation as _load
+    df = _load(symbols).rename(columns={"ticker": "symbol", "trade_date": "date",
+                                        "dividend_yield": "yld"})
+    return df[["date", "symbol", "pe", "pb", "yld"]]
 
 
 def load_revenue(symbols: list) -> pd.DataFrame:
-    rows, keep = [], set(symbols)
-    for f in sorted((CACHE / "revenue").glob("*.json")):
-        y, m = int(f.stem[:4]), int(f.stem[4:])
-        for code, v in json.loads(f.read_text()).items():
-            if code in keep:
-                rows.append((code, y, m, v["yoy"], v["mom"]))
-    df = pd.DataFrame(rows, columns=["symbol", "year", "month", "rev_yoy", "rev_mom"])
-    base = df[["symbol", "year", "month", "rev_yoy"]].rename(columns={"rev_yoy": "rev_yoy_base"})
-    base["year"] += 1                                   # 去年同月的 YoY = 今年的基期
-    return df.merge(base, on=["symbol", "year", "month"], how="left")
+    from scripts.fundamentals_db import load_monthly_revenue as _load
+    df = _load(symbols).rename(columns={"ticker": "symbol"})
+    df["rev_yoy"], df["rev_mom"] = df["yoy_pct"] / 100.0, df["mom_pct"] / 100.0
+    base = df[["symbol", "report_month", "rev_yoy"]].rename(columns={"rev_yoy": "rev_yoy_base"})
+    base["report_month"] = base["report_month"] + pd.DateOffset(years=1)   # 去年同月的 YoY = 基期
+    df = df.merge(base, on=["symbol", "report_month"], how="left")
+    return df[["symbol", "available_date", "rev_yoy", "rev_mom", "rev_yoy_base"]]
 
 
 def build_panel(symbols: list, horizon: int = HORIZON) -> pd.DataFrame:
@@ -301,13 +175,9 @@ def build_panel(symbols: list, horizon: int = HORIZON) -> pd.DataFrame:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["fetch", "build"])
+    ap.add_argument("cmd", choices=["build"])
     ap.add_argument("--universe", default="top30", choices=["top30", "top100"])
     a = ap.parse_args()
-    if a.cmd == "fetch":
-        fetch_revenue()
-        fetch_valuation()
-        return 0
     syms = TOP30 if a.universe == "top30" else top_by_mcap(100)
     p = build_panel(syms)
     out = CACHE / f"panel_{a.universe}.csv"
