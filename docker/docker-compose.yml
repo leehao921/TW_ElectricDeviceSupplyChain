@@ -12,6 +12,8 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ..:/app:ro
+      # event_factor_refresh_weekly writes its per-event markdown here
+      - ../analysis/reports:/app/analysis/reports
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python3", "-c", "import asyncpg"]
