@@ -17,6 +17,7 @@ import asyncio
 import functools
 import inspect
 import logging
+import os
 import signal
 import sys
 from typing import Awaitable, Callable, Dict, Tuple, Union
@@ -41,7 +42,13 @@ def _load_jobs() -> None:
             "failed to import ingestion.jobs; JOBS will be empty"
         )
         return
+    # INGEST_DISABLED_JOBS="a,b" turns jobs off per deployment without editing
+    # the registry (e.g. a job whose backing service this host does not run).
+    disabled = {n.strip() for n in os.environ.get("INGEST_DISABLED_JOBS", "").split(",") if n.strip()}
     for name, entry in jobs.JOBS.items():
+        if name in disabled:
+            logging.getLogger("ingestion.scheduler").info("job %s disabled by env", name)
+            continue
         JOBS[name] = entry
 
 logger = logging.getLogger("ingestion.scheduler")

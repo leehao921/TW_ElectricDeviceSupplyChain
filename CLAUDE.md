@@ -6,6 +6,7 @@ Equity research coverage of **926 Taiwan-listed electronics companies** (TWSE + 
 This project pairs with two sibling systems on the same machine:
 - `trading-timescaledb` (Docker, populated by `/Users/lulala/Documents/coding/database/` `tmf-*` stack) — authoritative Taiwan market-data source: ticks, trades, 三大法人 institutional flow, OFI, options IV. **Read-only from this platform.** Any TWSE data gap is fixed in that repo, not here.
 - `knowledge_manager-*` Docker stack (FalkorDB :6381 + pgvector Postgres :5433). The electronics supply-chain graph lives in the dedicated Postgres DB `tw_electronics`, schema `kg` (typed edges built from the reports by `scripts/kg_build.py`). The Graphiti graph in FalkorDB holds the personal Obsidian vault only (`group_id="default"`); there is no `tw-electronics` Graphiti group.
+  - **基本面也在 `tw_electronics`**: `valuation_daily` (全市場日頻本益比/淨值比/殖利率, 2012 起) 與 `monthly_revenue` view (月營收 + point-in-time `available_date`, 2013 起)。每日 18:40 由 `com.lulala.fundamentals-sync` 自動更新。**需要這些數字時從這裡讀 (`scripts/fundamentals_db.py` 或 MCP `get_valuation_history` / `get_monthly_revenue`), 不要重抓 TWSE / MOPS。** 資料字典: `docs/fundamentals_data.md`。
 
 ---
 
@@ -233,6 +234,8 @@ Pilot_Reports/{Industry}/{Ticker}_{ChineseName}.md
 | Discover | `python scripts/discover.py "<buzzword>" [--smart] [--apply]` | Reverse search: find companies by buzzword |
 | Thematic Screens | `python scripts/build_themes.py` | Generate themes/ supply chain maps |
 | Supply-chain Edges | `python scripts/kg_build.py [--dry-run] [scope]` | Reports → typed edges (供應商/客戶/競爭/技術/材料/應用) in Postgres `tw_electronics.kg`; needs `KG_DSN` |
+| Fundamentals Sync | `python scripts/fundamentals_sync.py [--no-notify]` | 估值 + 月營收寫入 `tw_electronics` 並檢查完整度 (launchd 每日 18:40) |
+| Fundamentals Coverage | `python scripts/fundamentals_db.py` | 印出基本面資料涵蓋範圍與缺口 |
 
 ### Scope Syntax (shared across all scripts)
 ```

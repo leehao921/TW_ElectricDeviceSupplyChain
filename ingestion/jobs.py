@@ -124,6 +124,18 @@ async def _job_finmind_revenue() -> int:
     return total
 
 
+async def _job_monthly_revenue_mops() -> int:
+    """Re-read the last 3 months of MOPS monthly revenue for the whole market."""
+    from .collectors import mops_revenue
+    return await mops_revenue.sync()
+
+
+async def _job_valuation_daily() -> int:
+    """Gap-fill the last 10 days of P/E, P/B, yield (TWSE + TPEx)."""
+    from .collectors import valuation
+    return await valuation.sync()
+
+
 async def _job_tpu_snapshot_daily() -> int:
     """Refresh the TPU v8x supply-chain valuation + 籌碼 snapshot row."""
     from .snapshots.tpu import build_and_upsert_snapshot
@@ -143,15 +155,7 @@ async def _job_event_factor_refresh() -> int:
     Runs ``analysis/event_factor_extractor.py --all`` as a subprocess. Each
     event's row-set is replaced (DELETE + INSERT) idempotently. Returns the
     total rows upserted.
-async def _job_market_monitor_intraday() -> int:
-    """Intraday alert monitor — piggybacks on rss_cna (:15) / rss_udn (:35)
-    cadence so we don't add a new high-frequency cron tick. Cron expression
-    ``15,35 9-13 * * 1-5``. Returns the count of alerts emitted (0 = quiet).
-
-    Auto-skips weekends + holidays via the ``is_tw_market_open`` check inside
-    the script (no recent TXF futures bar ⇒ exit early).
     """
-    import subprocess
     from pathlib import Path
 
     repo_root = Path(__file__).resolve().parents[1]
@@ -172,6 +176,19 @@ async def _job_market_monitor_intraday() -> int:
             except (ValueError, IndexError):
                 rows = 0
     return rows
+
+
+async def _job_market_monitor_intraday() -> int:
+    """Intraday alert monitor — piggybacks on rss_cna (:15) / rss_udn (:35)
+    cadence so we don't add a new high-frequency cron tick. Cron expression
+    ``15,35 9-13 * * 1-5``. Returns the count of alerts emitted (0 = quiet).
+
+    Auto-skips weekends + holidays via the ``is_tw_market_open`` check inside
+    the script (no recent TXF futures bar ⇒ exit early).
+    """
+    from pathlib import Path
+
+    repo_root = Path(__file__).resolve().parents[1]
     script = repo_root / "analysis" / "market_monitor.py"
     proc = await asyncio.create_subprocess_exec(
         "python3", str(script),
@@ -235,7 +252,15 @@ async def _job_graphiti_news_incremental() -> int:
 JOBS["mops_recent"] = ("0 */4 * * *", _job_mops_recent)
 JOBS["yahoo_news_all"] = ("0 8 * * *", _job_yahoo_news_all)
 JOBS["google_news_all"] = ("0 9 * * *", _job_google_news_all)
-JOBS["finmind_revenue"] = ("0 9 11 * *", _job_finmind_revenue)
+# Monthly revenue now comes from the MOPS bulk pages (whole market, 4 requests
+# per month) instead of one FinMind call per ticker. _job_finmind_revenue is
+# kept for ad-hoc single-ticker use but no longer scheduled, so the two
+# writers never race on finmind_fundamentals.
+# The launchd routine com.lulala.fundamentals-sync (18:40) is the primary
+# writer and also runs the completeness check; these run an hour later as a
+# second line. Both paths are idempotent (fetch log + upsert).
+JOBS["monthly_revenue_mops"] = ("50 19 * * *", _job_monthly_revenue_mops)
+JOBS["valuation_daily"] = ("40 19 * * *", _job_valuation_daily)
 JOBS["graphiti_news_incremental"] = (
     "30 8,12,16,20 * * *", _job_graphiti_news_incremental
 )

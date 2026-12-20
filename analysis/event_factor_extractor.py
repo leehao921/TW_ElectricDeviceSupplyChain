@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import sys
 import warnings
 from datetime import date, datetime, timedelta
@@ -47,7 +48,9 @@ import yfinance as yf
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CALENDAR_PATH = REPO_ROOT / "analysis" / "event_calendar.yaml"
 REPORTS_DIR = REPO_ROOT / "analysis" / "reports"
-DB_DSN = "postgresql://knowledge:knowledge@localhost:5433/tw_electronics"
+# 排程容器內資料庫不在 localhost, 由 PG_NEWS_DSN 指定 (與 ingestion.config 同一變數)。
+DB_DSN = os.getenv(
+    "PG_NEWS_DSN", "postgresql://knowledge:knowledge@localhost:5433/tw_electronics")
 
 # Universe = 20 tickers from ingestion/snapshots/tpu.py:_ROWS plus 9 more
 # market-cap leaders. Deduplicated. Marketplace mapping decides .TW vs .TWO
