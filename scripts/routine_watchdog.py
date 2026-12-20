@@ -85,6 +85,7 @@ _REGISTRY = [
     ("satellite-paper", "satellite-paper", time(18, 5), time(23, 59)),
     ("news-pulse", "news-pulse", time(20, 35), time(23, 59)),
     ("db-backup", "db-backup", time(21, 30), time(23, 59)),
+    ("fundamentals-sync", "fundamentals-sync", time(18, 40), time(23, 59)),
 ]
 
 # ma-touch: shared topic, 3 intraday slots, only useful while the session is open.
