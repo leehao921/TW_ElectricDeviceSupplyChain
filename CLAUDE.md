@@ -236,6 +236,9 @@ Pilot_Reports/{Industry}/{Ticker}_{ChineseName}.md
 | Supply-chain Edges | `python scripts/kg_build.py [--dry-run] [scope]` | Reports → typed edges (供應商/客戶/競爭/技術/材料/應用) in Postgres `tw_electronics.kg`; needs `KG_DSN` |
 | Fundamentals Sync | `python scripts/fundamentals_sync.py [--no-notify]` | 估值 + 月營收寫入 `tw_electronics` 並檢查完整度 (launchd 每日 18:40) |
 | Fundamentals Coverage | `python scripts/fundamentals_db.py` | 印出基本面資料涵蓋範圍與缺口 |
+| Symbol Class | `python scripts/symbol_class_build.py` | 代號 → 商品類型 / 官方產業 / 報告板塊 / 題材, 寫入 `tw_electronics.symbol_class` |
+| Grouped Flow | `python scripts/flow_group_build.py [--rebuild]` | 法人流向依產業 / 板塊 / 題材加總 (元) → `flow_group_daily` |
+| News Entity Tags | `python scripts/news_entity_tag.py [--retag\|--sample N]` | 新聞標題 → 個股 / 產業 / 題材 → `news_event_tags` |
 
 ### Scope Syntax (shared across all scripts)
 ```
