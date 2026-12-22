@@ -62,3 +62,30 @@ def test_scheduler_skips_jobs_listed_in_disabled_env(monkeypatch):
     assert "graphiti_news_incremental" not in scheduler.JOBS
     assert "rss_udn" not in scheduler.JOBS
     assert "valuation_daily" in scheduler.JOBS
+
+
+def test_label_steps_run_in_order_and_one_failure_does_not_stop_the_rest():
+    calls = []
+
+    def ok(name):
+        return lambda src, dst: calls.append(name) or {"n": 1}
+
+    def boom(src, dst):
+        calls.append("flow")
+        raise RuntimeError("db down")
+
+    lines, errors = fsync.run_labels(
+        steps=(("symbol_class", ok("symbol")), ("flow_group_daily", boom),
+               ("news_event_tags", ok("news"))),
+        conns=lambda: (None, None))
+    assert calls == ["symbol", "flow", "news"]
+    assert errors == ["flow_group_daily: db down"]
+    assert lines == ["symbol_class {'n': 1}", "news_event_tags {'n': 1}"]
+
+
+def test_label_layer_reports_a_connection_failure_instead_of_raising():
+    def no_db():
+        raise OSError("refused")
+
+    lines, errors = fsync.run_labels(steps=(), conns=no_db)
+    assert lines == [] and errors == ["label layer: refused"]

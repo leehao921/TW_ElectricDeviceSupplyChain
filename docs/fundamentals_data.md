@@ -96,3 +96,29 @@ MCP (`tw-electronics-research`): `get_valuation_history(ticker, days)`、
 ## 尚未涵蓋
 
 季報 (EPS、毛利率、資產負債) 不在這裡; 個股報告的 `## 財務概況` 仍由 `update_financials.py` (yfinance) 產生。
+
+## 標記層 (法人流向與新聞的分類)
+
+同一個庫 (`tw_electronics.public`) 另有三張標記表, 每日 18:40 由 `fundamentals_sync.py` 尾端更新 (只補新增)。
+來源是 `trading-timescaledb` 的 `institutional_stock` / `stock_quote_daily` / `news_events` (只讀)。
+
+| 表 | 一列是 | 主要欄位 |
+|---|---|---|
+| `symbol_class` | 一個代號 | `instrument_type` (stock / etf / etn / warrant / preferred / dr / other)、`industry_name` (官方產業)、`report_industry` (報告 11 板塊)、`themes text[]` (kg 的技術 / 材料 / 應用)、`legacy_chain` (collector 舊 30 檔清單) |
+| `flow_group_daily` | 一天 × 一個分組 | `group_type` (official_industry / report_industry / theme)、`foreign_value` / `trust_value` / `dealer_value` / `total_value` (元 = 股數 × 收盤)、`stock_count`。只計普通股, 2025-01-02 起 |
+| `news_event_tags` | 一則 `news_events` | `tickers text[]`、`industries text[]`、`themes text[]`、`method`。`news_id` = `news_events.id::text`, 可接 `news_labels` / `news_labels_session` 的 topic / direction |
+
+```bash
+.venv/bin/python scripts/symbol_class_build.py             # 重建代號對照
+.venv/bin/python scripts/flow_group_build.py [--rebuild]   # 補缺日; 改了 symbol_class 後用 --rebuild
+.venv/bin/python scripts/news_entity_tag.py [--retag]      # 標新新聞; 改 blocklist 後用 --retag
+.venv/bin/python scripts/news_entity_tag.py --sample 200   # 抽樣檢視精確率
+```
+
+注意事項:
+- 一檔股票可屬多個 theme, 所以 theme 各組金額加總會大於全市場, 不可相加。
+- 新聞標記是標題字典比對 (公司名 + kg 題材), 不是 LLM。英文標題不會命中個股。
+  常用詞同名的公司 (三星、世界、聯合…) 列在 `news_entity_tag.py` 的 `EXTRA_NAME_BLOCKLIST`, 這些公司不會被標到。
+  排除清單只檢視過命中次數前 260 名, 長尾仍可能有誤判。
+- 權證只標類型, 沒有對應到標的。
+- 已下市代號 (約 50 檔) 沒有官方產業, 不進 `official_industry` 分組。
